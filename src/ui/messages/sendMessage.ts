@@ -12,9 +12,8 @@ export interface MessageError {
    * "noReply": the server could not be reached or took too long.
    * "notAnswered": the page was closed or refreshed before the answer arrived.
    * "noBestMove": the chess engine failed (M6).
-   * "paused": the word limit has been reached (L2).
    */
-  code: ErrorCode | "noReply" | "notAnswered" | "noBestMove" | "paused";
+  code: ErrorCode | "noReply" | "notAnswered" | "noBestMove";
   tryAgainAt?: Date;
 }
 

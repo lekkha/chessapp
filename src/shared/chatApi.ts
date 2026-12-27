@@ -65,7 +65,15 @@ export const chatReplySchema = z.discriminatedUnion("type", [
     isCastlingKnown: z.boolean(),
     isEnPassantKnown: z.boolean(),
   }),
-  z.strictObject({ type: z.literal("bestMove"), text, move: moveSchema, title }),
+  z.strictObject({
+    type: z.literal("bestMove"),
+    /** Only the reason. The app writes the move itself. */
+    text,
+    move: moveSchema,
+    /** The confirmed position. The browser adds it, to draw the move. */
+    position: positionSchema.optional(),
+    title,
+  }),
 ]);
 export type ChatReply = z.infer<typeof chatReplySchema>;
 

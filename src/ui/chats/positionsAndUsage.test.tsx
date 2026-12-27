@@ -15,7 +15,7 @@ const positionReply = {
   isCastlingKnown: false,
   isEnPassantKnown: false,
 };
-const bestMove = { type: "bestMove", text: "Move your rook to e8.", move: "e1e8", title: "Mate" };
+const bestMove = { type: "bestMove", text: "The king is trapped.", move: "e1e8", title: "Mate" };
 const IN_WORDS =
   "What’s my best move? White: king g1, rook e1, pawns f2, g2, h2. Black: king g8, rook b2, pawns f7, g7, h7. It’s White’s turn.";
 
@@ -76,7 +76,7 @@ describe("the position check", () => {
     expect(document.activeElement).toBe(row);
 
     giveMove("e1e8");
-    expect(await inChat().findByText("Move your rook to e8.")).toBeTruthy();
+    expect(await inChat().findByText("The king is trapped.")).toBeTruthy();
     expect(chooseMove).toHaveBeenCalledTimes(1);
     expect(chooseMove.mock.calls[0]?.[0]).toBe("6k1/5ppp/8/8/8/8/1r3PPP/4R1K1 w - - 0 1");
     expect(sentRequest(1)).toMatchObject({ type: "explainMove", move: "e1e8", needsTitle: true });
@@ -93,7 +93,7 @@ describe("the position check", () => {
     await openApp();
     await ask("Best move?");
     await ask("Yes!");
-    expect(inChat().getByText("Move your rook to e8.")).toBeTruthy();
+    expect(inChat().getByText("The king is trapped.")).toBeTruthy();
     expect(inChat().getByText("Yes!")).toBeTruthy();
     expect(box().value).toBe("");
     expect(screen.getByText("3 of 20,000 words used")).toBeTruthy();
@@ -146,10 +146,52 @@ describe("the position check", () => {
     await userEvent.click(button("Find my best move"));
     const alert = await inChat().findByRole("alert");
     expect(alert.textContent).toContain("Best-move advice isn’t available right now");
-    expect(document.activeElement).toBe(button("Find my best move"));
+    expect(document.activeElement).toBe(button("Try again"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    await userEvent.click(button("Try again"));
+    expect(await inChat().findByText("The king is trapped.")).toBeTruthy();
+  });
+
+  it("shows the engine's move in words, on the board and to screen readers", async () => {
+    await openApp();
+    await ask("Best move?");
     await userEvent.click(button("Find my best move"));
-    expect(await inChat().findByText("Move your rook to e8.")).toBeTruthy();
+    expect(
+      (await inChat().findByRole("heading", { name: "Move your rook to e8 (Re8#)" })).tagName,
+    ).toBe("H2");
+    expect(inChat().getByText("This is checkmate, so you win the game.")).toBeTruthy();
+    expect(inChat().getByText(/sign means checkmate/)).toBeTruthy();
+    expect(inChat().getByText(/A chess engine chose this move/)).toBeTruthy();
+    const board = inChat().getByRole("img", { name: /An arrow shows/ });
+    expect(board.querySelectorAll("[data-arrow]")).toHaveLength(1);
+    expect(board.querySelector("[data-arrow]")?.getAttribute("data-arrow")).toBe("e1e8");
+    expect(document.querySelector("[aria-live]")?.textContent).toBe(
+      "Best move: Move your rook to e8. This is checkmate, so you win the game. Why it works: The king is trapped.",
+    );
+
+    await ask("Why?");
+    expect(sentRequest(2).context.at(-1).text).toContain("Move your rook to e8 (Re8#)");
+  });
+
+  it("leaves out the checkmate parts for another move, and draws the engine's own move", async () => {
+    chooseMove.mockResolvedValue("e1e2");
+    await openApp();
+    await ask("Best move?");
+    await userEvent.click(button("Find my best move"));
+    expect(
+      await inChat().findByRole("heading", { name: "Move your rook to e2 (Re2)" }),
+    ).toBeTruthy();
+    expect(inChat().queryByText(/checkmate/i)).toBeNull();
+    expect(document.querySelector('[data-arrow="e1e2"]')).toBeTruthy();
+  });
+
+  it("shows no move when the engine gives an illegal one", async () => {
+    chooseMove.mockResolvedValue("e1f2");
+    await openApp();
+    await ask("Best move?");
+    await userEvent.click(button("Find my best move"));
+    expect((await inChat().findByRole("alert")).textContent).toContain("Best-move advice isn’t");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("asks for a detail that matters, and sends what is known with the answer", async () => {
@@ -241,26 +283,23 @@ describe("the word limit", () => {
     await useWords(19_999);
     await openApp();
     expect(screen.getByText("19,999 of 20,000 words used")).toBeTruthy();
-    await ask("Best move?");
-    expect(inChat().getByText("Is this your position?")).toBeTruthy();
+    await userEvent.type(box(), "Best move?{Enter}");
+    expect(await inChat().findByText("Is this your position?")).toBeTruthy();
 
     cleanup();
-    await openApp();
-    await ask("Another");
-    expect(screen.getByRole("alert").textContent).toMatch(
-      /You’ve reached your 20,000-word limitYou can send messages again on/,
-    );
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    render(<ChatScreen engine={{ chooseMove }} />);
+    expect(await screen.findByText("You’ve reached your 20,000-word limit")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
 
     await userEvent.click(button("Find my best move"));
-    expect(await inChat().findByText("Move your rook to e8.")).toBeTruthy();
+    expect(await inChat().findByText("The king is trapped.")).toBeTruthy();
   });
 
   it("uses the words from another tab before it sends", async () => {
     await openApp();
     await useWords(20_000);
-    await ask("One");
-    expect(screen.getByRole("alert").textContent).toContain("20,000-word limit");
+    await userEvent.type(box(), "One{Enter}");
+    expect(await screen.findByText("You’ve reached your 20,000-word limit")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

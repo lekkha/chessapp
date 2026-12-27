@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   COLOUR_NAMES,
   describeCastling,
@@ -12,6 +12,8 @@ import { Board } from "@/ui/board/Board";
 import { Button } from "@/ui/shared/Button";
 import { Icon } from "@/ui/shared/Icon";
 import { describeError } from "./describeError";
+import { ErrorAlert } from "./ErrorAlert";
+import { SendingStatus } from "./SendingStatus";
 import type { MessageError } from "./sendMessage";
 
 export type ConfirmationState =
@@ -22,10 +24,12 @@ export interface PositionActions {
   state: ConfirmationState;
   /** True while a message is on its way. */
   isBusy: boolean;
+  /** L6: a changed position cannot be sent during a pause. */
+  isPaused: boolean;
+  /** L2: false during a pause, except once for the message that reached the limit. */
+  canConfirm: boolean;
   onConfirm: () => void;
   onChange: () => void;
-  /** SCRUM-17 uses this during a pause, when a changed position cannot be sent. */
-  isChangeDisabled?: boolean;
 }
 
 interface PositionCheckProps {
@@ -36,11 +40,19 @@ interface PositionCheckProps {
 
 /** P5: the user checks the position before the app looks for a move. */
 export function PositionCheck({ position, isConfirmed, actions }: PositionCheckProps) {
+  const [wasButtonUsed, setWasButtonUsed] = useState(false);
   const isConfirming = actions?.state.name === "confirming";
-  if (isConfirmed || isConfirming) {
-    return <ConfirmedRow position={position} takesFocus={isConfirming} />;
+  // During a pause there is no message area to show the progress, so the card stays and shows it.
+  if (isConfirmed || (isConfirming && !actions?.isPaused)) {
+    return <ConfirmedRow position={position} takesFocus={isConfirming || wasButtonUsed} />;
   }
-  return <PositionCard position={position} actions={actions} />;
+  const confirm = () => {
+    setWasButtonUsed(true);
+    actions?.onConfirm();
+  };
+  return (
+    <PositionCard position={position} actions={actions && { ...actions, onConfirm: confirm }} />
+  );
 }
 
 function PositionCard({ position, actions }: Pick<PositionCheckProps, "position" | "actions">) {
@@ -83,38 +95,45 @@ function PositionCard({ position, actions }: Pick<PositionCheckProps, "position"
 function PositionButtons({
   state,
   isBusy,
+  isPaused,
+  canConfirm,
   onConfirm,
   onChange,
-  isChangeDisabled = false,
 }: PositionActions) {
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
-  const error = state.name === "failed" ? describeError(state.error, "") : undefined;
-  const hasFailed = error !== undefined;
+  const statusRef = useRef<HTMLDivElement>(null);
+  const isConfirming = state.name === "confirming";
+  const hasFailed = state.name === "failed";
+  const error = hasFailed && describeError(state.error, { type: "position", isPaused });
 
   useEffect(() => {
-    // The "Position confirmed" row had focus, and the card has just replaced it.
+    // Each of these replaces the element that had focus.
     if (hasFailed) confirmButtonRef.current?.focus();
-  }, [hasFailed]);
+    if (isConfirming) statusRef.current?.focus();
+  }, [hasFailed, isConfirming]);
 
   return (
     <div className="position-actions">
-      {error && (
-        <div className="alert" role="alert">
-          <Icon name="alert" />
-          <div>
-            <strong>{error.title}</strong>
-            {error.advice}
-          </div>
+      {error && <ErrorAlert title={error.title} advice={error.advice} />}
+      {/* Always present, because screen readers announce only changes inside it. */}
+      <div ref={statusRef} role="status" tabIndex={-1}>
+        {isConfirming && <SendingStatus text={WORDING.lookingForBestMove} />}
+      </div>
+      {!isConfirming && (
+        <div className="actions">
+          <Button
+            ref={confirmButtonRef}
+            variant="primary"
+            disabled={isBusy || !canConfirm}
+            onClick={onConfirm}
+          >
+            {error && error.canRetry ? WORDING.tryAgain : WORDING.findMyBestMove}
+          </Button>
+          <Button variant="secondary" disabled={isBusy || isPaused} onClick={onChange}>
+            {WORDING.changePosition}
+          </Button>
         </div>
       )}
-      <div className="actions">
-        <Button ref={confirmButtonRef} variant="primary" disabled={isBusy} onClick={onConfirm}>
-          {WORDING.findMyBestMove}
-        </Button>
-        <Button variant="secondary" disabled={isBusy || isChangeDisabled} onClick={onChange}>
-          {WORDING.changePosition}
-        </Button>
-      </div>
     </div>
   );
 }

@@ -2,6 +2,8 @@ import { countWords } from "@/shared/countWords";
 import { PAUSE_HOURS, USAGE_WORD_LIMIT } from "@/shared/settings";
 import type { Exchange } from "./chat";
 
+const PAUSE_MS = PAUSE_HOURS * 60 * 60 * 1000;
+
 /** L4: saved in the browser and shared by every open tab. */
 export interface Usage {
   wordCount: number;
@@ -28,6 +30,11 @@ export function findPauseEnd(
   return isConfirmation && canConfirmPosition ? undefined : pauseEndsAt;
 }
 
+/** The time of the message that reached the limit, until the first message after the pause. */
+export function findLimitReachedAt({ pauseEndsAt }: Usage): Date | undefined {
+  return pauseEndsAt && new Date(pauseEndsAt.getTime() - PAUSE_MS);
+}
+
 /** Call it only once the reply has arrived, so that a failed request uses no words (L7). */
 export function addToUsage(savedUsage: Usage, exchange: Exchange): Usage {
   const { question, reply, sentAt, isConfirmation } = exchange;
@@ -42,7 +49,7 @@ export function addToUsage(savedUsage: Usage, exchange: Exchange): Usage {
   if (wordCount < USAGE_WORD_LIMIT) return { wordCount };
   return {
     wordCount,
-    pauseEndsAt: new Date(sentAt.getTime() + PAUSE_HOURS * 60 * 60 * 1000), // L2
+    pauseEndsAt: new Date(sentAt.getTime() + PAUSE_MS), // L2
     canConfirmPosition: reply.type === "positionToConfirm",
   };
 }

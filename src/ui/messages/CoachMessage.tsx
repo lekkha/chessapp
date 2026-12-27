@@ -9,6 +9,7 @@ import { Board } from "@/ui/board/Board";
 import { Icon } from "@/ui/shared/Icon";
 import { CoachLabel } from "@/ui/shared/Logo";
 import { AnswerText, toPlainText } from "./AnswerText";
+import { BestMoveAnswer, describeSavedMove } from "./BestMoveAnswer";
 import { type PositionActions, PositionCheck } from "./PositionCheck";
 import { WebSources } from "./WebSources";
 
@@ -21,7 +22,6 @@ interface CoachMessageProps {
   ref?: Ref<HTMLElement>;
 }
 
-/** SCRUM-14 adds the board to best moves. Until then, only their text shows. */
 export function CoachMessage({
   reply,
   isConfirmed = false,
@@ -31,15 +31,15 @@ export function CoachMessage({
   return (
     <article ref={ref} className="message">
       <CoachLabel />
-      {reply.type === "positionToConfirm" ? (
+      {reply.type === "positionToConfirm" && (
         <PositionCheck
           position={reply.position}
           isConfirmed={isConfirmed}
           actions={positionActions}
         />
-      ) : (
-        <Answer reply={reply} />
       )}
+      {reply.type === "bestMove" && <BestMoveAnswer reply={reply} />}
+      {reply.type !== "positionToConfirm" && reply.type !== "bestMove" && <Answer reply={reply} />}
     </article>
   );
 }
@@ -80,6 +80,12 @@ export function describeReply(reply: ChatReply): string {
     return `${WORDING.isThisYourPosition} ${describePosition(reply.position)}`;
   }
   const text = toPlainText(reply.text);
+  if (reply.type === "bestMove") {
+    const bestMove = describeSavedMove(reply);
+    if (!bestMove) return text;
+    const ending = bestMove.isCheckmate ? ` ${WORDING.checkmateWins}` : "";
+    return `${WORDING.bestMove}: ${bestMove.inWords}.${ending} ${WORDING.whyItWorks} ${text}`;
+  }
   const heading = reply.type === "ruleNotFound" ? WORDING.ruleNotFound : findHeading(reply);
   return heading ? `${heading}. ${text}` : text;
 }

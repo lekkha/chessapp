@@ -64,7 +64,7 @@ test("whole boards and their coordinates fit at 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/components");
   const boards = page.locator(".board");
-  await expect(boards).toHaveCount(7); // Four examples, one in an answer and two in position checks
+  await expect(boards).toHaveCount(8); // Four examples, two in answers and two in position checks
   for (const board of await boards.all()) {
     for (const part of await board.locator("> *").all()) {
       const { x, width } = (await part.boundingBox())!;
@@ -111,10 +111,65 @@ test("a position check shows its text, board and buttons in the right places", a
     expect(button!.y).toBeGreaterThanOrEqual(board!.y + board!.height);
     expect(board!.x + board!.width).toBeLessThanOrEqual(width);
   }
+});
 
-  await confirm.click(); // SCRUM-30 adds the engine, so this fails for now.
+test("Stockfish chooses the move, and it is shown in the right order", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-test-scenario": "positionToConfirm" });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  const engineRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/engine/")) engineRequests.push(request.url());
+  });
+  await page.goto("/");
+  await ask(page, "What is my best move?");
+  const confirm = page.getByRole("button", { name: "Find my best move" });
+  await expect(confirm).toBeVisible();
+  await expect(box(page)).toHaveValue(""); // The page moves a little until the reply is complete.
+  expect(engineRequests).toEqual([]); // It loads only when it is first needed.
+
+  await confirm.click();
+  await expect(page.getByRole("heading", { name: "Move your rook to e8 (Re8#)" })).toBeVisible();
+  expect(engineRequests.length).toBeGreaterThan(0);
+  const parts = [".answer-text", ".board-example", ".engine-note"];
+  const boxes = () =>
+    Promise.all(parts.map(async (part) => (await page.locator(part).last().boundingBox())!));
+  let [text, board, note] = await boxes();
+  expect(board!.x).toBeGreaterThanOrEqual(text!.x + text!.width);
+  expect(note!.y).toBeLessThan(board!.y + board!.height);
+  await page.setViewportSize({ width: 1199, height: 900 });
+  [text, board, note] = await boxes();
+  expect(board!.y).toBeGreaterThanOrEqual(text!.y + text!.height);
+  expect(note!.y).toBeGreaterThanOrEqual(board!.y + board!.height);
+});
+
+test("a position can be tried again when the engine does not load", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-test-scenario": "positionToConfirm" });
+  await page.route("**/engine/**", (route) => route.abort());
+  await page.goto("/");
+  await ask(page, "What is my best move?");
+  await expect(page.getByRole("button", { name: "Find my best move" })).toBeVisible();
+  await expect(box(page)).toHaveValue(""); // The page moves a little until the reply is complete.
+  await page.getByRole("button", { name: "Find my best move" }).click();
+  const card = page.locator(".position-check");
   await expect(card.getByRole("alert")).toContainText("Best-move advice isn’t available");
-  await expect(confirm).toBeFocused();
+  await expect(card.getByRole("button", { name: "Try again" })).toBeFocused();
+  await page.unroute("**/engine/**");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Move your rook to e8 (Re8#)" })).toBeVisible();
+});
+
+test("the privacy notice opens and returns with the keyboard, and keeps typed text", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await box(page).fill("My question");
+  await page.getByRole("main").getByRole("link", { name: "Read the privacy notice" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy notice");
+  await expect(page).toHaveTitle("Privacy notice · Chessmate");
+  await expect(page.getByText(/a short chess topic to Tavily, never your message/)).toBeVisible();
+  await page.getByRole("link", { name: "Back to Chessmate" }).press("Enter");
+  await expect(box(page)).toHaveValue("My question");
 });
 
 test("a long source link wraps at 320 px", async ({ page }) => {

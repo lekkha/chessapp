@@ -57,7 +57,10 @@ describe("sendMessage", () => {
 describe("describeError", () => {
   it("says when the free limit ends", () => {
     const tryAgainAt = new Date(2026, 11, 28, 15, 40);
-    const { title, advice } = describeError({ code: "freeLimitReached", tryAgainAt }, "");
+    const { title, advice } = describeError(
+      { code: "freeLimitReached", tryAgainAt },
+      { type: "message", draft: "" },
+    );
     expect(title).toBe("Today’s free limit has been reached");
     expect(advice).toBe("Try again after 28 December at 3:40 pm.");
   });

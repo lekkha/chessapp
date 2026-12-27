@@ -35,5 +35,12 @@ export default defineConfig([
     files: ["src/server/**"],
     rules: forbid(["app", "ui"], "Server code must not use the interface."),
   },
-  globalIgnores([".next/**", "next-env.d.ts", "designs/**", "coverage/**", "test-results/**"]),
+  globalIgnores([
+    ".next/**",
+    "public/engine/**",
+    "next-env.d.ts",
+    "designs/**",
+    "coverage/**",
+    "test-results/**",
+  ]),
 ]);

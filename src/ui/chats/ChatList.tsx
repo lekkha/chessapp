@@ -13,6 +13,8 @@ export interface ChatListProps {
   pastChats: ChatSummary[];
   openChatId?: string;
   now: Date;
+  /** Set when leaving the page would lose something. */
+  opensPrivacyInNewTab?: boolean;
   /** Disables "Start new chat" and says why. */
   newChatDisabledReason?: string;
   onStartNewChat: () => void;
@@ -31,6 +33,7 @@ export function ChatList({
   pastChats,
   openChatId,
   now,
+  opensPrivacyInNewTab,
   newChatDisabledReason,
   onStartNewChat,
   onOpenChat,
@@ -93,7 +96,9 @@ export function ChatList({
       {!isFirstVisit && (
         <div className="chat-list-foot small muted">
           <p>{WORDING.savedInBrowser}</p>
-          <TextLink href="/privacy">{WORDING.readPrivacyNotice}</TextLink>
+          <TextLink href="/privacy" opensInNewTab={opensPrivacyInNewTab}>
+            {WORDING.readPrivacyNotice}
+          </TextLink>
         </div>
       )}
     </aside>

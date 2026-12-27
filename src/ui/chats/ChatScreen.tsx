@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { describePosition } from "@/chess/describePosition";
-import { type ChessEngine, unavailableEngine } from "@/chess/engine";
+import { type ChessEngine, stockfishEngine } from "@/chess/engine";
+import { formatDateAndTime } from "@/shared/formatDate";
 import { WORDING } from "@/shared/wording";
 import { describeReply } from "@/ui/messages/CoachMessage";
-import { MessageArea } from "@/ui/messages/MessageArea";
+import { MessageArea, type MessageAreaState } from "@/ui/messages/MessageArea";
+import { describePauseEnd, PAUSE_TITLE } from "@/ui/messages/PausedNotice";
 import { findOpenPosition, summariseChat } from "./chat";
 import { ChatLayout } from "./ChatLayout";
 import { loadSavedChats, type SavedChats } from "./chatStorage";
@@ -17,7 +19,7 @@ import { StartScreen } from "./StartScreen";
 import { useChats } from "./useChats";
 
 /** Shows nothing for a moment while the saved chats load, so that the Start screen never flashes. */
-export function ChatScreen({ engine = unavailableEngine }: { engine?: ChessEngine }) {
+export function ChatScreen({ engine = stockfishEngine }: { engine?: ChessEngine }) {
   const [saved, setSaved] = useState<SavedChats>();
   useEffect(() => {
     void loadSavedChats().then(setSaved);
@@ -37,6 +39,9 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
     sendingState,
     confirmationState,
     usedWordCount,
+    pauseEndsAt,
+    limitReachedAt,
+    canConfirmPosition,
     answerToAnnounce,
     canSave,
     changeDraft,
@@ -45,6 +50,8 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
     startNewChat,
     openChat,
   } = useChats(saved, engine);
+  const [pauseEndAtFirst] = useState(pauseEndsAt);
+  const [newChatCount, setNewChatCount] = useState(0);
 
   const shownChat = chats.find(({ id }) => id === openChatId);
   const pastChats = chats.filter(({ isReadOnly }) => isReadOnly);
@@ -52,9 +59,11 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
 
   const openPosition = shownChat && !isReadOnly ? findOpenPosition(shownChat.messages) : undefined;
   const isSending = sendingState.name === "sending";
+  // Leaving the page now would lose the chat, or the reply that is on its way.
+  const mustStayOpen = !canSave || isSending;
 
   const fillTextBox = (text: string, warning: string) => {
-    if (isSending) return;
+    if (isSending || pauseEndsAt) return;
     const wouldLoseText = draft.trim() !== "" && draft !== text;
     if (wouldLoseText && !window.confirm(warning)) return;
     changeDraft(text);
@@ -76,6 +85,7 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
     // The text box can take focus only once it is on the page.
     flushSync(() => {
       setIsWarningOpen(false);
+      setNewChatCount((count) => count + 1);
       startNewChat();
     });
     textBoxRef.current?.focus();
@@ -87,8 +97,16 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
   };
 
   let newChatDisabledReason: string | undefined;
-  if (isSending) newChatDisabledReason = WORDING.waitForAnswer;
+  if (pauseEndsAt) newChatDisabledReason = `Available ${formatDateAndTime(pauseEndsAt)}`;
+  else if (isSending) newChatDisabledReason = WORDING.waitForAnswer;
   else if (!shownChat) newChatDisabledReason = WORDING.alreadyInNewChat;
+
+  let messageAreaState: MessageAreaState = sendingState;
+  if (isReadOnly) messageAreaState = { name: "readOnly", pauseEndsAt };
+  else if (pauseEndsAt) {
+    const startedWhileOpen = pauseEndsAt.getTime() !== pauseEndAtFirst?.getTime();
+    messageAreaState = { name: "paused", pauseEndsAt, startedWhileOpen };
+  }
 
   return (
     <>
@@ -96,6 +114,7 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
         currentChat={currentChat && summariseChat(currentChat)}
         pastChats={pastChats.map(summariseChat)}
         openChatId={openChatId}
+        opensPrivacyInNewTab={mustStayOpen}
         now={now}
         openChatTitle={shownChat && summariseChat(shownChat).title}
         newChatDisabledReason={newChatDisabledReason}
@@ -104,7 +123,8 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
         notice={!canSave && <NotSavedNotice />}
         messageArea={
           <MessageArea
-            state={isReadOnly ? { name: "readOnly" } : sendingState}
+            key={newChatCount} // A new chat gets a new box, so voice input stops.
+            state={messageAreaState}
             draft={draft}
             placeholder={openPosition && WORDING.typeCorrection}
             usedWordCount={usedWordCount}
@@ -121,12 +141,15 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
             key={shownChat.id}
             messages={shownChat.messages}
             startsAtTop={isReadOnly}
+            limitReachedAt={limitReachedAt}
             positionActions={
               isReadOnly
                 ? undefined
                 : {
                     state: confirmationState,
                     isBusy: isSending,
+                    isPaused: pauseEndsAt !== undefined,
+                    canConfirm: canConfirmPosition,
                     onConfirm: () => void confirmPosition(),
                     onChange: changePosition,
                   }
@@ -134,6 +157,8 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
           />
         ) : (
           <StartScreen
+            opensPrivacyInNewTab={mustStayOpen}
+            areExamplesDisabled={pauseEndsAt !== undefined}
             onChooseExample={(question) => fillTextBox(question, WORDING.replaceDraft)}
           />
         )}
@@ -142,7 +167,10 @@ function LoadedChatScreen({ saved, engine }: { saved: SavedChats; engine: ChessE
       <div className="screen-reader-only" aria-live="polite">
         {/* The key makes a second answer with the same words count as a change. */}
         {answerToAnnounce && (
-          <p key={shownChat?.messages.length}>{describeReply(answerToAnnounce)}</p>
+          <p key={shownChat?.messages.length}>
+            {describeReply(answerToAnnounce)}
+            {pauseEndsAt && ` ${PAUSE_TITLE}. ${describePauseEnd(pauseEndsAt)}`}
+          </p>
         )}
       </div>
       {isWarningOpen && (

@@ -54,6 +54,9 @@ async function askAndWait(question: string) {
   await waitFor(() => expect(box().value).toBe(""));
 }
 
+const privacyLink = () =>
+  screen.getByRole<HTMLAnchorElement>("link", { name: /^Read the privacy notice/ });
+
 /** Closes the page and opens it again. */
 async function reopenApp() {
   cleanup();
@@ -73,6 +76,7 @@ describe("sending a message", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(sentRequest()).toMatchObject({ message: "How do knights move?", needsTitle: true });
     expect(button("Ask Chessmate").disabled).toBe(true);
+    expect(privacyLink().target).toBe("_blank"); // Leaving the page would lose the reply.
     expect(button("Start new chat").disabled).toBe(true);
     expect(screen.getByRole("status").textContent).toContain("Working on your answer…");
 
@@ -292,6 +296,7 @@ describe("saved chats", () => {
     });
     await openApp();
     expect(screen.getByText("This chat won’t be saved")).toBeTruthy();
+    expect(privacyLink().target).toBe("_blank"); // Leaving the page would lose the chat.
     await askAndWait("One");
     await askAndWait("Two");
     expect(inChat().getAllByText("It moves in an L.")).toHaveLength(2);
@@ -309,6 +314,30 @@ describe("saved chats", () => {
     put.mockRestore();
     await reopenApp();
     expect(inChat().getByText("One")).toBeTruthy();
+  });
+});
+
+describe("voice input", () => {
+  it("stops when a new chat starts, and keeps the words", async () => {
+    const abort = vi.fn();
+    vi.stubGlobal(
+      "webkitSpeechRecognition",
+      class {
+        start() {}
+        abort = abort;
+      },
+    );
+    await openApp();
+    await askAndWait("One");
+    expect(privacyLink().target).toBe("");
+    await userEvent.type(box(), "My words");
+    await userEvent.click(button("Speak your question"));
+    expect(abort).not.toHaveBeenCalled();
+    await startNewChat();
+    expect(abort).toHaveBeenCalled();
+    expect(button("Speak your question")).toBeTruthy();
+    expect(box().value).toBe("My words");
+    expect(document.activeElement).toBe(box());
   });
 });
 

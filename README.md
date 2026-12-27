@@ -32,6 +32,7 @@ Without a Gemini key, `npm run dev` gives a fixed test answer. To get real answe
 | `src/server` | Code that runs only on the server                       |
 | `src/shared` | Limits, wording and formats used by both                |
 | `content`    | The chess rules in our own words, and test questions    |
+| `scripts`    | Copies the chess engine to `public/engine` on install   |
 | `trials`     | Small tests of the AI, search and engine. Not app code. |
 | `designs`    | The approved designs                                    |
 

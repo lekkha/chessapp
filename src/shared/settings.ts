@@ -7,6 +7,9 @@ export const CONTEXT_MESSAGE_LIMIT = 4;
 export const CONTEXT_WORD_LIMIT = 500;
 export const REPLY_TIMEOUT_MS = 30_000;
 
+/** M1: how long the engine thinks. Chosen in the trial (SCRUM-21). */
+export const ENGINE_MOVE_TIME_MS = 1_000;
+
 /**
  * L9: tried in this order. 3.1 Flash-Lite comes before 3.5 because it was faster in the trial:
  * 13 of 16 answers within 5 seconds, against 5 of 16.

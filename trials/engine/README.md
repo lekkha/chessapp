@@ -1,6 +1,6 @@
 # Trial: Stockfish in the browser (SCRUM-21)
 
-**Status: works on a computer. Still to be tried on a real phone.**
+**Status: works on a computer and on a phone. The project owner approved the phone trial. The app uses it in `src/chess/engine.ts`.**
 
 ## Choice
 

@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { describeBestMove } from "@/chess/bestMove";
 import type { ChessEngine } from "@/chess/engine";
 import { reviewReply } from "@/chess/reviewPosition";
 import { toFen } from "@/chess/rulesLibrary";
@@ -19,7 +20,7 @@ import {
 } from "./chat";
 import type { ChatStorage, SavedChats } from "./chatStorage";
 import { EXAMPLE_QUESTIONS } from "./exampleQuestions";
-import { addToUsage, findPauseEnd, findUsedWordCount } from "./usage";
+import { addToUsage, findLimitReachedAt, findPauseEnd, findUsedWordCount } from "./usage";
 
 /** Keeps the chats for the screen, and saves every change in the browser. */
 export function useChats(saved: SavedChats, engine: ChessEngine) {
@@ -44,23 +45,41 @@ export function useChats(saved: SavedChats, engine: ChessEngine) {
   const isSendingRef = useRef(false);
   const { canSave, save } = useSaving(saved.storage);
 
+  const pauseEndsAt = findPauseEnd(usage, now, false);
+  useEffect(() => {
+    if (!pauseEndsAt) return;
+    // L3: the box returns without a refresh. Timers can be late after a computer has slept.
+    const updateNow = () => setNow(new Date());
+    const timer = setTimeout(updateNow, pauseEndsAt.getTime() - Date.now());
+    document.addEventListener("visibilitychange", updateNow);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", updateNow);
+    };
+  }, [pauseEndsAt, now]);
+
   const changeDraft = (newDraft: string) => {
     setDraft(newDraft);
     setSendingState({ name: "ready" });
     void save((storage) => storage.saveDraft({ text: newDraft, wasSent: false }));
   };
 
-  /** Gets a reply and saves it with its question. A failed request changes nothing (L7). */
+  /**
+   * Gets a reply and saves it with its question. A failed request changes nothing (L7). It gives
+   * "paused" if another tab has reached the word limit, and the screen then shows the pause.
+   */
   const exchange = async (
     chat: Chat,
     { question, isConfirmation }: Pick<Exchange, "question" | "isConfirmation">,
     getReply: () => Promise<SendResult>,
-  ): Promise<MessageError | undefined> => {
+  ): Promise<MessageError | "paused" | undefined> => {
     const sentAt = new Date();
     const newestUsage = (await save((storage) => storage.loadUsage())) ?? usage;
     setUsage(newestUsage);
-    const pauseEnd = findPauseEnd(newestUsage, sentAt, isConfirmation);
-    if (pauseEnd) return { code: "paused", tryAgainAt: pauseEnd };
+    if (findPauseEnd(newestUsage, sentAt, isConfirmation)) {
+      setNow(sentAt);
+      return "paused";
+    }
 
     const result = await getReply();
     if ("error" in result) return result.error;
@@ -112,7 +131,7 @@ export function useChats(saved: SavedChats, engine: ChessEngine) {
     );
     isSendingRef.current = false;
     if (error) {
-      setSendingState({ name: "failed", error });
+      setSendingState(error === "paused" ? { name: "ready" } : { name: "failed", error });
       void save((storage) => storage.saveDraft({ text: draft, wasSent: false }));
       return;
     }
@@ -131,11 +150,13 @@ export function useChats(saved: SavedChats, engine: ChessEngine) {
     const error = await exchange(
       currentChat,
       { question: typedMessage, isConfirmation: true },
-      () => findBestMove(engine, position, currentChat.title === undefined),
+      () => requestBestMove(engine, position, currentChat.title === undefined),
     );
     isSendingRef.current = false;
     setSendingState({ name: "ready" });
-    setConfirmationState(error ? { name: "failed", error } : { name: "waiting" });
+    setConfirmationState(
+      error && error !== "paused" ? { name: "failed", error } : { name: "waiting" },
+    );
     if (!error && typedMessage !== undefined) setDraft("");
   };
 
@@ -167,6 +188,11 @@ export function useChats(saved: SavedChats, engine: ChessEngine) {
     sendingState,
     confirmationState,
     usedWordCount: findUsedWordCount(usage, now),
+    /** Set during a pause. */
+    pauseEndsAt,
+    limitReachedAt: findLimitReachedAt(usage),
+    /** L2: during a pause, only the position in the message that reached the limit. */
+    canConfirmPosition: findPauseEnd(usage, now, true) === undefined,
     /** Set while the chat that has just been answered is open. */
     answerToAnnounce: newestAnswer?.chatId === openChatId ? newestAnswer?.reply : undefined,
     canSave,
@@ -179,7 +205,7 @@ export function useChats(saved: SavedChats, engine: ChessEngine) {
 }
 
 /** M1, M6: the engine chooses the move, and the AI only explains it. */
-async function findBestMove(
+async function requestBestMove(
   engine: ChessEngine,
   position: Position,
   needsTitle: boolean,
@@ -187,10 +213,14 @@ async function findBestMove(
   let move: string;
   try {
     move = await engine.chooseMove(toFen(position), AbortSignal.timeout(REPLY_TIMEOUT_MS));
+    if (!describeBestMove(position, move)) throw new Error("The engine's move is illegal"); // B4
   } catch {
     return { error: { code: "noBestMove" } };
   }
-  return sendMessage({ type: "explainMove", position, move, needsTitle });
+  const result = await sendMessage({ type: "explainMove", position, move, needsTitle });
+  if ("error" in result) return result;
+  if (result.reply.type !== "bestMove") return { error: { code: "serverError" } };
+  return { reply: { ...result.reply, position, move } };
 }
 
 /** Stops saving after the first failure, so that a saved chat never has a gap in it. */

@@ -62,6 +62,12 @@ const REPLIES: ChatReply[] = [
   { type: "missingDetails", text: "Is the queen white or black? Whose turn is it?" },
   { type: "impossiblePosition", text: "You’ve placed two white kings, on e1 and g1." },
   { type: "gameOver", text: "It’s checkmate, so White wins." },
+  {
+    type: "bestMove",
+    text: "Your rook attacks the king along the back row. Its own pawns block the way out.",
+    move: "e1e8",
+    position: BEST_MOVE_BOARD.position,
+  },
 ];
 
 const EXAMPLE_SOURCES: Source[] = [
@@ -100,6 +106,9 @@ const MESSAGE_AREAS: { state: MessageAreaState; draft: string }[] = [
   { state: failed("tooManyMessages"), draft: question },
   { state: failed("freeLimitReached", pauseEndsAt), draft: question },
   { state: { name: "readOnly" }, draft: "" },
+  { state: { name: "readOnly", pauseEndsAt }, draft: "" },
+  { state: { name: "paused", pauseEndsAt, startedWhileOpen: false }, draft: "" },
+  { state: { name: "paused", pauseEndsAt, startedWhileOpen: false }, draft: question },
 ];
 
 /** Every shared component in one place, to compare with designs/components.html. */
@@ -188,7 +197,14 @@ export function ComponentPage() {
             key={state.name}
             position={BEST_MOVE_BOARD.position}
             isConfirmed={false}
-            actions={{ state, isBusy: false, onConfirm: ignore, onChange: ignore }}
+            actions={{
+              state,
+              isBusy: false,
+              isPaused: false,
+              canConfirm: true,
+              onConfirm: ignore,
+              onChange: ignore,
+            }}
           />
         ))}
         <PositionCheck position={BEST_MOVE_BOARD.position} isConfirmed />

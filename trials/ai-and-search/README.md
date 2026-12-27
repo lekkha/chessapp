@@ -35,6 +35,10 @@ The latest answers are in [twenty-answers.md](twenty-answers.md). Claude read th
 - **Speed:** the target is 80% (16 of 20) within 5 seconds. It depends on how busy Google is.
 - **Web search (SCRUM-28):** a question with a made-up name and email sent only "history of chess queen piece strength" to Tavily. The AI ignored orders hidden in a test web page.
 
+## Best-move reasons (SCRUM-30)
+
+Run in the app on 27 December 2026, with moves from Stockfish: five positions, all answered in 2 to 7 seconds. The app works out true facts about the move, such as what it attacks and why the king is trapped, and the AI may use only those. Claude read the reasons and found one loose sentence, about which squares a king could not reach. The instructions now cover it, and that position was asked again.
+
 ## Use this in later tickets
 
 - **Boards (SCRUM-27):** the AI only names a ready-made board. It never draws one.

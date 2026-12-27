@@ -1,3 +1,4 @@
+import { describeBestMove } from "@/chess/bestMove";
 import {
   type ChatReply,
   chatReplySchema,
@@ -75,6 +76,8 @@ function checkRequest(body: unknown): { request: ChatRequest } | { errorCode: Er
 
     const contextWordCount = request.context.reduce((sum, { text }) => sum + countWords(text), 0);
     if (contextWordCount > CONTEXT_WORD_LIMIT) return { errorCode: "invalidRequest" };
+  } else if (!describeBestMove(request.position, request.move)) {
+    return { errorCode: "invalidRequest" }; // B4: the move is illegal.
   }
   return { request };
 }

@@ -58,9 +58,9 @@ In this example, White castles on the king’s side: the king goes to g1 and the
   },
   bestMove: {
     type: "bestMove",
-    text: "Move your rook to e8. It is checkmate.",
+    text: "Your rook attacks the king along the back row. Its own pawns block the way out.",
     move: "e1e8",
-    title: "Checkmate on the back rank",
+    title: "Checkmate with the rook",
   },
 } satisfies Record<string, ChatReply>;
 
@@ -77,11 +77,18 @@ export function isTestScenario(value: unknown): value is TestScenario {
   return TEST_SCENARIOS.some((scenario) => scenario === value);
 }
 
-/** Without a scenario, it gives the castling answer, or the best move for a confirmed position. */
+/**
+ * Without a scenario, it gives the castling answer. For a confirmed position, it explains the move
+ * unless the scenario is a failure.
+ */
 export function createTestAi(scenario?: TestScenario): AiService {
   return {
     async reply(request, signal) {
-      const chosen = scenario ?? (request.type === "explainMove" ? "bestMove" : "rulesAnswer");
+      const isFailure = TEST_FAILURES.some((failure) => failure === scenario);
+      if (request.type === "explainMove" && !isFailure) {
+        return { ...TEST_REPLIES.bestMove, move: request.move };
+      }
+      const chosen = scenario ?? "rulesAnswer";
       switch (chosen) {
         case "fails":
           throw new Error("Test failure");

@@ -5,7 +5,19 @@ import { KnightMark } from "@/ui/shared/Logo";
 import { TextLink } from "@/ui/shared/TextLink";
 import { EXAMPLE_QUESTIONS } from "./exampleQuestions";
 
-export function StartScreen({ onChooseExample }: { onChooseExample: (question: string) => void }) {
+interface StartScreenProps {
+  /** During a pause, there is no message box to fill. */
+  areExamplesDisabled: boolean;
+  /** Set when leaving the page would lose something. */
+  opensPrivacyInNewTab: boolean;
+  onChooseExample: (question: string) => void;
+}
+
+export function StartScreen({
+  areExamplesDisabled,
+  opensPrivacyInNewTab,
+  onChooseExample,
+}: StartScreenProps) {
   return (
     <div className="start">
       <KnightMark />
@@ -18,7 +30,12 @@ export function StartScreen({ onChooseExample }: { onChooseExample: (question: s
         <h2>{WORDING.tryAsking}</h2>
         <div className="actions">
           {Object.values(EXAMPLE_QUESTIONS).map(({ label, question }) => (
-            <Button key={label} variant="secondary" onClick={() => onChooseExample(question)}>
+            <Button
+              key={label}
+              variant="secondary"
+              disabled={areExamplesDisabled}
+              onClick={() => onChooseExample(question)}
+            >
               {label}
             </Button>
           ))}
@@ -29,7 +46,9 @@ export function StartScreen({ onChooseExample }: { onChooseExample: (question: s
         <div>
           <h2>{WORDING.privacyNoteTitle}</h2>
           <p>{WORDING.privacyNote}</p>
-          <TextLink href="/privacy">{WORDING.readPrivacyNotice}</TextLink>
+          <TextLink href="/privacy" opensInNewTab={opensPrivacyInNewTab}>
+            {WORDING.readPrivacyNotice}
+          </TextLink>
         </div>
       </section>
     </div>

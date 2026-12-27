@@ -1,3 +1,4 @@
+import { describeBestMove } from "@/chess/bestMove";
 import { describePosition } from "@/chess/describePosition";
 import type { Position } from "@/shared/boardData";
 import type { ChatReply, ChatRequest } from "@/shared/chatApi";
@@ -7,7 +8,7 @@ import { WORDING } from "@/shared/wording";
 import type { ChatSummary } from "./chatSummary";
 
 export type ChatMessage =
-  | { author: "user"; text: string }
+  | { author: "user"; text: string; sentAt?: Date }
   | { author: "coach"; reply: ChatReply; /** For a position (P5) */ isConfirmed?: boolean };
 
 /** Saved in the browser in this form. */
@@ -36,12 +37,12 @@ export interface Exchange {
 }
 
 export function addExchange(chat: Chat, exchange: Exchange): Chat {
-  const { question, reply, isConfirmation } = exchange;
+  const { question, reply, sentAt, isConfirmation } = exchange;
   const confirmedIndex = isConfirmation ? findOpenPosition(chat.messages)?.index : undefined;
   const messages: ChatMessage[] = chat.messages.map((message, index) =>
     index === confirmedIndex ? { ...message, isConfirmed: true } : message,
   );
-  if (question !== undefined) messages.push({ author: "user", text: question });
+  if (question !== undefined) messages.push({ author: "user", text: question, sentAt });
   messages.push({ author: "coach", reply });
   return {
     ...chat,
@@ -145,6 +146,11 @@ export function selectContext(messages: ChatMessage[]): Context {
 function describeForAi(reply: ChatReply): string {
   if (reply.type === "positionToConfirm") {
     return `Is this your position? ${describePosition(reply.position)}`;
+  }
+  if (reply.type === "bestMove" && reply.position) {
+    const move = describeBestMove(reply.position, reply.move);
+    if (!move) return reply.text;
+    return `The position: ${describePosition(reply.position)} The chess engine’s best move: ${move.inWords} (${move.notation}). ${reply.text}`;
   }
   if ("positionSoFar" in reply && reply.positionSoFar) {
     return `The position so far: ${reply.positionSoFar} ${reply.text}`;

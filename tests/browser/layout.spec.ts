@@ -95,7 +95,7 @@ test("a new chat shows the Start screen without a header", async ({ page }) => {
 for (const width of [320, 375, 768, 1024, 1440]) {
   test(`pages fit at ${width} px with large enough controls`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ["/", "/components"]) {
+    for (const path of ["/", "/components", "/privacy"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready); // Our fonts change the sizes measured below.
@@ -136,7 +136,7 @@ test("an answer and the new chat warning pass the accessibility checks", async (
 
 test("shared components pass the accessibility checks", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); // Fading text has too little contrast.
-  for (const path of ["/", "/components", "/unavailable"]) {
+  for (const path of ["/", "/components", "/privacy", "/unavailable"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     expect(await findAccessibilityProblems(page)).toEqual([]);

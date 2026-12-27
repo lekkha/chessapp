@@ -6,6 +6,7 @@ import { WEB_ANSWER_DEADLINE_MS } from "@/shared/settings";
 import { WORDING } from "@/shared/wording";
 import { answerFromWeb } from "./answerFromWeb";
 import { COACH_INSTRUCTIONS } from "./coachInstructions";
+import { explainMove } from "./explainMove";
 import { createGeminiClient, type GeminiOptions } from "./geminiClient";
 import { cleanText, cleanTitle, toArticle } from "./replyParts";
 import type { AiService, SearchService } from "./services";
@@ -62,7 +63,7 @@ export function createGeminiAi({ search, ...geminiOptions }: Options): AiService
   const askGemini = createGeminiClient(geminiOptions);
   return {
     async reply(request, signal) {
-      if (request.type === "explainMove") throw new Error("SCRUM-30 adds move explanations");
+      if (request.type === "explainMove") return explainMove(askGemini, request, signal);
 
       const webSignal = AbortSignal.any([signal, AbortSignal.timeout(WEB_ANSWER_DEADLINE_MS)]);
       const { reply, searchTopic } = await askGemini({
