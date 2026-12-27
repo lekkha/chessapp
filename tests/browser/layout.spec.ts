@@ -98,6 +98,7 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     for (const path of ["/", "/components"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready); // Our fonts change the sizes measured below.
       const { overflowPx, smallControls } = await page.evaluate(() => ({
         overflowPx: document.documentElement.scrollWidth - window.innerWidth,
         smallControls: [...document.querySelectorAll("button, a")]
@@ -164,9 +165,19 @@ test("fonts come from our own site, and text stays readable without them", async
   const hosts = new Set<string>();
   page.on("request", (request) => hosts.add(new URL(request.url()).host));
   await page.goto("/");
-  await page.evaluate(() => document.fonts.ready);
+  // Waits, because fonts load only once the saved chats have loaded and there is text to show.
+  // document.fonts.check() is not enough: it can say yes before our font has loaded.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.fonts].some(
+          (font) =>
+            font.family.includes("Inter") && font.weight === "600" && font.status === "loaded",
+        ),
+      ),
+    )
+    .toBe(true);
   expect([...hosts]).toEqual([new URL(page.url()).host]);
-  expect(await page.evaluate(() => document.fonts.check("600 14px Inter"))).toBe(true);
 
   await page.route("**/*.woff*", (route) => route.abort());
   await page.reload();
