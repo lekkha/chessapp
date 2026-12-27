@@ -23,6 +23,16 @@ export const WORDING = {
   privacyNoteTitle: "Chessmate saves your chats in this browser",
   privacyNote:
     "Clearing your browser data deletes them. Chessmate doesn’t store your messages on its server. Google’s AI answers them, and Google may use them to improve its products, so don’t type personal details. If you use the microphone, your browser may send audio to its speech service. You must be 18 or over to use Chessmate.",
+  notSaved: "This chat won’t be saved",
+  notSavedAdvice:
+    "Your browser’s storage is full or unavailable. You can keep chatting, but refreshing or closing the page will lose this chat.",
+  newChatWarningTitle: "Start a new chat?",
+  newChatWarning:
+    "Your current chat will become read only. You can still read it, but you can’t add to it.",
+  keepCurrentChat: "Keep current chat",
+  ruleNotFound: "We couldn’t find that rule",
+  ruleNotFoundAdvice: "Try naming a piece or rule, like “en passant”.",
+  opensInNewTab: "(opens in a new tab)",
   youSaid: "You said:",
   questionLabel: "Your chess question",
   questionPlaceholder: "Ask about a rule or a move",

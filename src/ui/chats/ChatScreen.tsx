@@ -1,34 +1,50 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import type { ChatReply } from "@/shared/chatApi";
 import { WORDING } from "@/shared/wording";
+import { toPlainText } from "@/ui/messages/AnswerText";
 import { MessageArea } from "@/ui/messages/MessageArea";
 import { countUserWords, summariseChat } from "./chat";
 import { ChatLayout } from "./ChatLayout";
+import { loadSavedChats, type SavedChats } from "./chatStorage";
 import { Conversation } from "./Conversation";
+import { NewChatWarning } from "./NewChatWarning";
+import { NotSavedNotice } from "./NotSavedNotice";
 import { StartScreen } from "./StartScreen";
 import { useChats } from "./useChats";
 
+/** Shows nothing for a moment while the saved chats load, so that the Start screen never flashes. */
 export function ChatScreen() {
+  const [saved, setSaved] = useState<SavedChats>();
+  useEffect(() => {
+    void loadSavedChats().then(setSaved);
+  }, []);
+  return saved && <LoadedChatScreen saved={saved} />;
+}
+
+function LoadedChatScreen({ saved }: { saved: SavedChats }) {
   const textBoxRef = useRef<HTMLTextAreaElement>(null);
+  const [isWarningOpen, setIsWarningOpen] = useState(false);
   const {
     chats,
-    currentChatId,
+    currentChat,
     openChatId,
     now,
     draft,
     sendingState,
+    answerToAnnounce,
+    canSave,
     changeDraft,
     send,
     startNewChat,
     openChat,
-  } = useChats();
+  } = useChats(saved);
 
-  const currentChat = chats.find(({ id }) => id === currentChatId);
   const shownChat = chats.find(({ id }) => id === openChatId);
-  const pastChats = chats.filter((chat) => chat !== currentChat);
-  const isReadOnly = shownChat !== undefined && shownChat !== currentChat;
+  const pastChats = chats.filter(({ isReadOnly }) => isReadOnly);
+  const isReadOnly = shownChat?.isReadOnly ?? false;
 
   const chooseExample = (question: string) => {
     if (sendingState.name === "sending") return;
@@ -44,8 +60,17 @@ export function ChatScreen() {
   };
 
   const startNewChatAndFocus = () => {
-    flushSync(startNewChat); // The text box can take focus only once it is on the page.
+    // The text box can take focus only once it is on the page.
+    flushSync(() => {
+      setIsWarningOpen(false);
+      startNewChat();
+    });
     textBoxRef.current?.focus();
+  };
+
+  const requestNewChat = () => {
+    if (currentChat) setIsWarningOpen(true);
+    else startNewChatAndFocus();
   };
 
   let newChatDisabledReason: string | undefined;
@@ -53,33 +78,58 @@ export function ChatScreen() {
   else if (!shownChat) newChatDisabledReason = WORDING.alreadyInNewChat;
 
   return (
-    <ChatLayout
-      currentChat={currentChat && summariseChat(currentChat)}
-      pastChats={pastChats.map(summariseChat)}
-      openChatId={openChatId}
-      now={now}
-      openChatTitle={shownChat && summariseChat(shownChat).title}
-      newChatDisabledReason={newChatDisabledReason}
-      onStartNewChat={startNewChatAndFocus}
-      onOpenChat={openChat}
-      messageArea={
-        <MessageArea
-          state={isReadOnly ? { name: "readOnly" } : sendingState}
-          draft={draft}
-          usedWordCount={countUserWords(chats)}
-          onChangeDraft={changeDraft}
-          onSend={sendFromTextBox}
-          newChatDisabledReason={newChatDisabledReason}
-          onStartNewChat={startNewChatAndFocus}
-          textBoxRef={textBoxRef}
+    <>
+      <ChatLayout
+        currentChat={currentChat && summariseChat(currentChat)}
+        pastChats={pastChats.map(summariseChat)}
+        openChatId={openChatId}
+        now={now}
+        openChatTitle={shownChat && summariseChat(shownChat).title}
+        newChatDisabledReason={newChatDisabledReason}
+        onStartNewChat={requestNewChat}
+        onOpenChat={openChat}
+        notice={!canSave && <NotSavedNotice />}
+        messageArea={
+          <MessageArea
+            state={isReadOnly ? { name: "readOnly" } : sendingState}
+            draft={draft}
+            usedWordCount={countUserWords(chats)}
+            onChangeDraft={changeDraft}
+            onSend={sendFromTextBox}
+            newChatDisabledReason={newChatDisabledReason}
+            onStartNewChat={requestNewChat}
+            textBoxRef={textBoxRef}
+          />
+        }
+      >
+        {shownChat ? (
+          <Conversation
+            key={shownChat.id}
+            messages={shownChat.messages}
+            startsAtTop={shownChat.isReadOnly}
+          />
+        ) : (
+          <StartScreen onChooseExample={chooseExample} />
+        )}
+      </ChatLayout>
+      {/* Always present, because screen readers announce only changes inside it. */}
+      <div className="screen-reader-only" aria-live="polite">
+        {/* The key makes a second answer with the same words count as a change. */}
+        {answerToAnnounce && (
+          <p key={shownChat?.messages.length}>{describeAnswer(answerToAnnounce)}</p>
+        )}
+      </div>
+      {isWarningOpen && (
+        <NewChatWarning
+          onConfirm={startNewChatAndFocus}
+          onKeepChat={() => setIsWarningOpen(false)}
         />
-      }
-    >
-      {shownChat ? (
-        <Conversation messages={shownChat.messages} />
-      ) : (
-        <StartScreen onChooseExample={chooseExample} />
       )}
-    </ChatLayout>
+    </>
   );
+}
+
+function describeAnswer(reply: ChatReply): string {
+  const text = toPlainText(reply.text);
+  return reply.type === "ruleNotFound" ? `${WORDING.ruleNotFound}. ${text}` : text;
 }

@@ -1,22 +1,38 @@
 import { z } from "zod";
 import { CASTLING_RIGHTS, COLOURS, PIECE_TYPES } from "@/shared/boardData";
 import { type ChatReply, chatReplySchema, type ChatRequest } from "@/shared/chatApi";
-import { AI_MODEL_TIMEOUT_MS, AI_MODELS } from "@/shared/settings";
+import { RULE_BOARD_NAMES, RULE_BOARDS } from "@/shared/exampleBoards";
+import { RULES_EDITION } from "@/shared/rulesEdition";
+import { AI_MODEL_HEAD_START_MS, AI_MODELS, TITLE_CHARACTER_LIMIT } from "@/shared/settings";
+import { buildBoard } from "./buildBoard";
+import { findArticleNumber } from "./chessRules";
 import { COACH_INSTRUCTIONS } from "./coachInstructions";
+import { firstSuccess } from "./firstSuccess";
 import { logModelFailure } from "./logRequest";
 import { nextPacificMidnight } from "./nextPacificMidnight";
 import { AiBusyError, type AiService, FreeLimitReachedError } from "./services";
 
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 const API_REVISION = "2026-05-20";
-/** From Google's API error list. Every other 429 is a short limit. SCRUM-20 confirms this live. */
-const DAILY_LIMIT_CODE = "quota_exceeded";
+/**
+ * Google uses the code "too_many_requests" for both limits, and only its message tells them apart:
+ * "(limit: 20 requests per day on Free Tier)". Seen live on 27 December 2026.
+ */
+const DAILY_LIMIT_MESSAGE = /per day/i;
 
 type MessageRequest = Extract<ChatRequest, { type: "message" }>;
 
+const aiPieces = z.array(
+  z.object({
+    colour: z.enum(COLOURS),
+    type: z.enum(PIECE_TYPES),
+    square: z.string().describe("Such as e4"),
+  }),
+);
+
 /**
- * What the AI fills in. It is one flat object, which small models follow more reliably.
- * toChatReply() then applies the strict shared format.
+ * What the AI fills in. It is one simple object, because Google refuses complex formats and small
+ * models follow simple ones more reliably. toChatReply() then applies the strict shared format.
  */
 const aiAnswerSchema = z.object({
   type: z.enum([
@@ -29,15 +45,19 @@ const aiAnswerSchema = z.object({
   ]),
   text: z.string(),
   title: z.string().nullable(),
+  article: z.string().nullable(),
+  exampleBoard: z.enum(RULE_BOARD_NAMES).nullable(),
+  board: z
+    .object({
+      pieces: aiPieces,
+      move: z.string().nullable(),
+      isMoveAllowed: z.boolean(),
+      caption: z.string(),
+    })
+    .nullable(),
   position: z
     .object({
-      pieces: z.array(
-        z.object({
-          colour: z.enum(COLOURS),
-          type: z.enum(PIECE_TYPES),
-          square: z.string().describe("Such as e4"),
-        }),
-      ),
+      pieces: aiPieces,
       sideToMove: z.enum(COLOURS),
       castlingRights: z.array(z.enum(CASTLING_RIGHTS)).describe("Only rights the user stated"),
       enPassantSquare: z.string().nullable(),
@@ -71,31 +91,33 @@ class GeminiLimitError extends Error {
 interface Options {
   apiKey: string;
   models?: readonly string[];
-  modelTimeoutMs?: number;
+  headStartMs?: number;
 }
 
-/** L9: tries each model once, in order, until one gives a usable reply. */
+/** L9: asks the models in order, and gives the first usable reply. */
 export function createGeminiAi({
   apiKey,
   models = AI_MODELS,
-  modelTimeoutMs = AI_MODEL_TIMEOUT_MS,
+  headStartMs = AI_MODEL_HEAD_START_MS,
 }: Options): AiService {
   return {
     async reply(request, signal) {
       if (request.type === "explainMove") throw new Error("SCRUM-30 adds move explanations");
 
-      const failures: unknown[] = [];
-      for (const model of models) {
-        const modelSignal = AbortSignal.any([signal, AbortSignal.timeout(modelTimeoutMs)]);
+      const attempts = models.map((model) => async (modelSignal: AbortSignal) => {
         try {
           return await askModel(model, request, apiKey, modelSignal);
         } catch (error) {
-          signal.throwIfAborted();
-          failures.push(error);
-          logModelFailure(model, describeFailure(error));
+          // A stopped model did not fail: another one answered first, or time ran out.
+          if (!modelSignal.aborted) logModelFailure(model, describeFailure(error));
+          throw error;
         }
+      });
+      try {
+        return await firstSuccess({ attempts, headStartMs, signal });
+      } catch (error) {
+        throw error instanceof AggregateError ? summariseFailures(error.errors) : error;
       }
-      throw summariseFailures(failures);
     },
   };
 }
@@ -144,22 +166,38 @@ async function askModel(
 
 async function readLimitError(response: Response): Promise<GeminiLimitError> {
   const body = await response.json().catch(() => null);
-  return new GeminiLimitError(body?.error?.code === DAILY_LIMIT_CODE);
+  return new GeminiLimitError(DAILY_LIMIT_MESSAGE.test(String(body?.error?.message)));
 }
 
-function toChatReply({ type, text, title, position }: AiAnswer, needsTitle: boolean): ChatReply {
-  const titleToUse = needsTitle && title ? title : undefined;
+function toChatReply(answer: AiAnswer, needsTitle: boolean): ChatReply {
+  const { type, text, position } = answer;
+  const title = needsTitle ? cleanTitle(answer.title) : undefined;
   switch (type) {
-    case "rulesAnswer":
-      return chatReplySchema.parse({ type, text, sources: [], title: titleToUse });
+    case "rulesAnswer": {
+      const number = findArticleNumber(answer.article ?? "");
+      const article = number && { number, inForceFrom: RULES_EDITION.inForceFrom };
+      const board = chooseBoard(answer);
+      return chatReplySchema.parse({ type, text, article, sources: [], board, title });
+    }
     case "ruleNotFound":
     case "otherTopic":
-      return chatReplySchema.parse({ type, text, title: titleToUse });
+      return chatReplySchema.parse({ type, text, title });
     case "positionToConfirm":
       return chatReplySchema.parse({ type, text, position });
     default:
       return chatReplySchema.parse({ type, text });
   }
+}
+
+function chooseBoard({ exampleBoard, board }: AiAnswer) {
+  if (exampleBoard) return RULE_BOARDS[exampleBoard];
+  return board ? buildBoard(board) : undefined;
+}
+
+/** H4: without a usable title, the browser uses the opening words of the question. */
+function cleanTitle(title: string | null): string | undefined {
+  const cleaned = title?.trim();
+  return cleaned && cleaned.length <= TITLE_CHARACTER_LIMIT ? cleaned : undefined;
 }
 
 /** Never gives the error itself, because its text could quote a message (L5). */

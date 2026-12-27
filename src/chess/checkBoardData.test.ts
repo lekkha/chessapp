@@ -5,6 +5,7 @@ import {
   BEST_MOVE_BOARD,
   CASTLING_BOARD,
   NOT_ALLOWED_BOARD,
+  RULE_BOARDS,
   STARTING_POSITION_BOARD,
 } from "@/shared/exampleBoards";
 import { checkBoardData } from "./checkBoardData";
@@ -28,6 +29,12 @@ const reasonFor = (data: unknown) => {
   const check = checkBoardData(data);
   return check.isValid ? null : check.reason;
 };
+
+describe("ready-made boards", () => {
+  it.each(Object.entries(RULE_BOARDS))("%s is real chess", (_name, board) => {
+    expect(reasonFor(board)).toBeNull();
+  });
+});
 
 describe("toFen", () => {
   it.each([

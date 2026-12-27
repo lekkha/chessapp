@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { ask } from "./ask";
+import { ask, confirmNewChat } from "./ask";
 
 const menuButton = (page: Page) => page.getByRole("button", { name: "Open chats" });
 const chatList = (page: Page) => page.getByRole("complementary", { name: "Chats" });
@@ -10,6 +10,13 @@ async function startChat(page: Page) {
   await page.goto("/");
   await ask(page, "How does castling work?");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
+}
+
+async function findAccessibilityProblems(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  return violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]);
 }
 
 async function openDrawer(page: Page) {
@@ -63,6 +70,7 @@ test("choosing a chat closes the drawer and moves focus to the conversation", as
 test("starting a new chat from the drawer moves focus to the message box", async ({ page }) => {
   await openDrawer(page);
   await chatList(page).getByRole("button", { name: "Start new chat" }).click();
+  await confirmNewChat(page);
   await expect(chatList(page)).toBeHidden();
   await expect(page.getByRole("textbox", { name: "Your chess question" })).toBeFocused();
 });
@@ -78,6 +86,7 @@ test("a new chat shows the Start screen without a header", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await startChat(page);
   await page.getByRole("button", { name: "Start new chat" }).click();
+  await confirmNewChat(page);
   await expect(page.getByRole("banner")).toBeHidden();
   await expect(page.getByText("You’re already in a new chat")).toBeVisible();
   await expect(page.getByRole("button", { name: /How castling works.*Read only/ })).toBeVisible();
@@ -88,6 +97,7 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ["/", "/components"]) {
       await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       const { overflowPx, smallControls } = await page.evaluate(() => ({
         overflowPx: document.documentElement.scrollWidth - window.innerWidth,
         smallControls: [...document.querySelectorAll("button, a")]
@@ -114,13 +124,21 @@ test("a very long title does not push the page sideways or cover the buttons", a
   expect(newChatBox.width).toBeGreaterThanOrEqual(44);
 });
 
+test("an answer and the new chat warning pass the accessibility checks", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // Fading text has too little contrast.
+  await startChat(page);
+  expect(await findAccessibilityProblems(page)).toEqual([]);
+  await page.getByRole("button", { name: "Start new chat" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await findAccessibilityProblems(page)).toEqual([]);
+});
+
 test("shared components pass the accessibility checks", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // Fading text has too little contrast.
   for (const path of ["/", "/components", "/unavailable"]) {
     await page.goto(path);
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    expect(await findAccessibilityProblems(page)).toEqual([]);
   }
 });
 

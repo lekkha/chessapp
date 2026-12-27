@@ -8,7 +8,7 @@ test("a question gets its answer from the server route", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clear rules. Confident moves.");
   await expect(page.getByRole("button", { name: "Ask Chessmate" })).toBeDisabled();
   await ask(page, "How does castling work?");
-  await expect(page.getByText("Castling moves your king and a rook together")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Castling is a special move")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
 });
 
@@ -17,7 +17,7 @@ test("an answer that contains HTML is shown as plain text", async ({ page }) => 
   await page.route("/api/chat", (route) => route.fulfill({ json: { type: "otherTopic", text } }));
   await page.goto("/");
   await ask(page, "Hello");
-  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByRole("main").getByText(text)).toBeVisible();
   await expect(page).toHaveTitle("Chessmate");
 });
 
@@ -64,7 +64,7 @@ test("whole boards and their coordinates fit at 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/components");
   const boards = page.locator(".board");
-  await expect(boards).toHaveCount(4);
+  await expect(boards).toHaveCount(5); // Four examples, and one inside an answer
   for (const board of await boards.all()) {
     for (const part of await board.locator("> *").all()) {
       const { x, width } = (await part.boundingBox())!;
@@ -72,4 +72,54 @@ test("whole boards and their coordinates fit at 320 px", async ({ page }) => {
       expect(x + width).toBeLessThanOrEqual(320);
     }
   }
+});
+
+test("the board is beside the text from 1200 px, and under it below that", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto("/");
+  await ask(page, "How does castling work?");
+  const text = page.locator(".answer-text");
+  const board = page.locator(".board-example");
+  const boxes = async () => [(await text.boundingBox())!, (await board.boundingBox())!] as const;
+
+  let [textBox, boardBox] = await boxes();
+  expect(boardBox.x).toBeGreaterThanOrEqual(textBox.x + textBox.width);
+  await page.setViewportSize({ width: 1199, height: 900 });
+  [textBox, boardBox] = await boxes();
+  expect(boardBox.y).toBeGreaterThanOrEqual(textBox.y + textBox.height);
+});
+
+test("a new answer scrolls into view and leaves focus in the box", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.goto("/");
+  await ask(page, "How does castling work?");
+  await ask(page, "And again?");
+  const newestAnswer = page.getByRole("article").nth(1);
+  await expect(newestAnswer.getByText("Castling is a special move")).toBeInViewport();
+  await expect(box(page)).toBeFocused();
+});
+
+test("a chat, its board and an unsent message survive a refresh", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "How does castling work?");
+  await expect(page.locator(".board")).toBeVisible();
+  await box(page).fill("My next question");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
+  await expect(page.locator(".board")).toBeVisible();
+  await expect(box(page)).toHaveValue("My next question");
+});
+
+test("the new chat warning holds focus, and Escape keeps the chat", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "How does castling work?");
+  await expect(page.locator(".board")).toBeVisible();
+  const startNewChat = page.getByRole("button", { name: "Start new chat" });
+  await startNewChat.click();
+  const dialog = page.getByRole("dialog", { name: "Start a new chat?" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(startNewChat).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
 });

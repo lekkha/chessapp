@@ -8,6 +8,8 @@ import { ChatList, type ChatListProps } from "./ChatList";
 interface ChatLayoutProps extends ChatListProps {
   /** Missing on the Start screen. */
   openChatTitle?: string;
+  /** Shown above the conversation. */
+  notice?: ReactNode;
   messageArea: ReactNode;
   children: ReactNode;
 }
@@ -16,6 +18,7 @@ type FocusTarget = "closeButton" | "menuButton" | "conversation";
 
 export function ChatLayout({
   openChatTitle,
+  notice,
   messageArea,
   children,
   ...chatListProps
@@ -59,7 +62,8 @@ export function ChatLayout({
   }, [isDrawerOpen, setDrawer]);
 
   const startNewChat = () => {
-    setDrawer(false, null); // onStartNewChat moves focus to the text box.
+    // onStartNewChat then moves focus to the text box, or opens a warning that returns it here.
+    setDrawer(false, isDrawerOpen ? "menuButton" : null);
     chatListProps.onStartNewChat();
   };
   const openChat = (chatId: string) => {
@@ -90,6 +94,7 @@ export function ChatLayout({
           onOpenDrawer={() => setDrawer(true, "closeButton")}
           menuButtonRef={menuButtonRef}
         />
+        {notice}
         <main ref={conversationRef} className="conversation" tabIndex={-1}>
           <div className="column">{children}</div>
         </main>

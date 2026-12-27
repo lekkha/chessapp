@@ -1,6 +1,6 @@
 # Trial: Gemini and Tavily (SCRUM-20)
 
-**Status: run on 27 December 2026.** Both services work. Still open: 3.8 Flash was too busy to answer, and nobody has seen a daily limit yet.
+**Status: run on 27 December 2026.** Both services work. Still open: how good 3.8 Flash is, because it was too busy to answer.
 
 ## What we found
 
@@ -12,13 +12,20 @@
 | 3.5 Flash-Lite | 6 of 6, but it refused the full position                                                      | 1 to 3 s             | 1 of 2             |
 | 3.1 Flash-Lite | 6 of 6                                                                                        | 1 to 6 s             | 1 of 2             |
 
-- **Order:** 3.8 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, as already set. 3.8 usually failed within 5 seconds. Twice it did not answer at all, and then the app moves on after 9 seconds.
+- **Order:** 3.8 Flash, 3.1 Flash-Lite, 3.5 Flash-Lite. In a later test with the app's own instructions, 3.1 gave 13 of 16 answers within 5 seconds and 3.5 gave 5. A model can also hang for over 10 seconds, so the app starts the next one beside it after 3 seconds.
 - **In the app** (asked separately, not in `results.md`): nine questions were all sorted correctly in 1 to 5 seconds, including a forged coach message and a request for the prompt. Every answer came from Flash-Lite.
 - **Format:** Google refused the board format as too complex until we removed the limits on list lengths. Text patterns and lengths were already left out, because Google does not document them.
-- **Limits:** the code for a limit of a minute is `too_many_requests`.
+- **Limits:** 3.8 Flash allows 5 requests a minute and 20 a day. Google sends the code `too_many_requests` for both, and only its message says "per day". `src/server/geminiAi.ts` reads that message.
 - **Tavily:** gave ten links about why White moves first, four of them without a date.
 - **Good enough?** Flash-Lite is good enough for text and for sorting questions, but not yet for boards. The project owner still has to agree.
 - **Instructions that helped:** the app's instructions say that a chess engine chooses the move later. Without that line, 3.5 Flash-Lite refused a full position.
+
+## The 20 test questions in the app (SCRUM-27)
+
+The last of four runs on 27 December 2026, all answered by Flash-Lite:
+
+- All 20 were answered. Claude read the answers and found no serious mistakes. Someone who knows chess should confirm this.
+- 16 arrived within 5 seconds, which only just meets the target of 80%. The three earlier runs managed 15 each, and in one of them two questions got no answer. That was before the 3-second rule.
 
 ## Use this in later tickets
 
@@ -39,7 +46,7 @@ Each model uses 6 requests. The answers and times are added to `results.md`, so 
 ## Still to record
 
 - The daily limit that AI Studio shows for each model. Other websites report about 20 requests a day for 3.8 Flash and 500 for each Flash-Lite model.
-- The error code for a daily limit. It must match `DAILY_LIMIT_CODE` in `src/server/geminiAi.ts`.
-- How good 3.8 Flash's answers are, once it is less busy. If it often takes several seconds, shorten its time or leave it out.
+- The daily limits of the two Flash-Lite models, live.
+- How good 3.8 Flash's answers are, once it is less busy. If it is often slow, leave it out.
 
 If Flash-Lite turns out not to be good enough, the project owner can choose another free option, such as Groq.

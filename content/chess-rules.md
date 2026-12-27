@@ -1,6 +1,6 @@
 # Chessmate's chess rules
 
-These rules are in our own words. They follow the FIDE Laws of Chess. The edition date and the link are in `src/shared/rulesEdition.ts`. Each rule starts with its Article number. If the Laws and this file ever differ, the Laws are right.
+These rules are in our own words. They follow the FIDE Laws of Chess. The edition date and the link are in `src/shared/rulesEdition.ts`. Each rule starts with its Article number, and the server reads these numbers. If the Laws and this file ever differ, the Laws are right.
 
 ## The game
 

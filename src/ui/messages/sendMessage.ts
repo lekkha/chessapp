@@ -8,8 +8,11 @@ import {
 import { REPLY_TIMEOUT_MS } from "@/shared/settings";
 
 export interface MessageError {
-  /** "noReply" means that the server could not be reached or took too long. */
-  code: ErrorCode | "noReply";
+  /**
+   * "noReply": the server could not be reached or took too long.
+   * "notAnswered": the page was closed or refreshed before the answer arrived.
+   */
+  code: ErrorCode | "noReply" | "notAnswered";
   tryAgainAt?: Date;
 }
 

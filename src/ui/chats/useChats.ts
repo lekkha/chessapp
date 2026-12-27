@@ -2,36 +2,33 @@ import { useRef, useState } from "react";
 import type { ChatReply } from "@/shared/chatApi";
 import type { MessageFormState } from "@/ui/messages/MessageArea";
 import { sendMessage } from "@/ui/messages/sendMessage";
-import type { Chat, ChatMessage } from "./chat";
+import { addExchange, createChat, selectContext } from "./chat";
+import type { ChatStorage, SavedChats } from "./chatStorage";
 import { EXAMPLE_QUESTIONS } from "./exampleQuestions";
 
-interface ChatsState {
-  /** Newest first. */
-  chats: Chat[];
-  /** The only chat that can continue (H3). Missing until a new chat has its first answer. */
-  currentChatId?: string;
+/** Keeps the chats for the screen, and saves every change in the browser. */
+export function useChats(saved: SavedChats) {
+  const [chats, setChats] = useState(saved.chats); // Newest first.
+  const currentChat = chats.find(({ isReadOnly }) => !isReadOnly);
   /** Missing on the Start screen. */
-  openChatId?: string;
+  const [openChatId, setOpenChatId] = useState(currentChat?.id);
   /** Updated by each action, so that "Today" and "Yesterday" stay right. */
-  now: Date;
-}
-
-/** Keeps the chats in memory. SCRUM-16 saves them in the browser. */
-export function useChats() {
-  const [{ chats, currentChatId, openChatId, now }, setChatsState] = useState<ChatsState>(() => ({
-    chats: [],
-    now: new Date(),
-  }));
-  const [draft, setDraft] = useState("");
-  const [sendingState, setSendingState] = useState<MessageFormState>({ name: "ready" });
+  const [now, setNow] = useState(() => new Date());
+  const [draft, setDraft] = useState(saved.draft?.text ?? "");
+  const [sendingState, setSendingState] = useState<MessageFormState>(
+    saved.draft?.wasSent
+      ? { name: "failed", error: { code: "notAnswered" } } // The page closed too early.
+      : { name: "ready" },
+  );
+  const [newestAnswer, setNewestAnswer] = useState<{ chatId: string; reply: ChatReply }>();
   // State changes only after a render, so a quick second Enter needs this.
   const isSendingRef = useRef(false);
-
-  const currentChat = chats.find(({ id }) => id === currentChatId);
+  const { canSave, save } = useSaving(saved.storage);
 
   const changeDraft = (newDraft: string) => {
     setDraft(newDraft);
     setSendingState({ name: "ready" });
+    void save((storage) => storage.saveDraft({ text: newDraft, wasSent: false }));
   };
 
   const send = async () => {
@@ -46,73 +43,83 @@ export function useChats() {
     // Only the example is recognised, because the AI sorts the question when it replies.
     const isBestMoveRequest = message === EXAMPLE_QUESTIONS.bestMove.question;
     setSendingState({ name: "sending", isBestMoveRequest });
+    void save((storage) => storage.saveDraft({ text: draft, wasSent: true }));
+
+    const chat = currentChat ?? createChat();
     const result = await sendMessage({
       type: "message",
       message,
-      context: [], // SCRUM-12 adds the recent messages.
-      needsTitle: currentChat?.title === undefined,
+      context: selectContext(chat.messages),
+      needsTitle: chat.title === undefined,
     });
-    isSendingRef.current = false;
-
     if ("error" in result) {
+      isSendingRef.current = false;
       setSendingState({ name: "failed", error: result.error });
+      void save((storage) => storage.saveDraft({ text: draft, wasSent: false }));
       return;
     }
-    setChatsState((state) => addExchange(state, message, result.reply));
+
+    const { reply } = result;
+    const savedChat = await save((storage) => storage.saveExchange(chat, message, reply));
+    const updatedChat = savedChat ?? addExchange(chat, message, reply);
+    isSendingRef.current = false;
+    setChats((shownChats) => [updatedChat, ...shownChats.filter(({ id }) => id !== chat.id)]);
+    setOpenChatId((openId) => openId ?? chat.id); // Someone reading a past chat stays there.
+    setNewestAnswer({ chatId: chat.id, reply });
+    setNow(new Date());
     setDraft("");
     setSendingState({ name: "ready" });
   };
 
   const startNewChat = () => {
     if (isSendingRef.current) return; // The reply must reach the chat that asked.
-    setChatsState({ chats, now: new Date() });
+    if (currentChat) {
+      setChats(chats.map((chat) => (chat === currentChat ? { ...chat, isReadOnly: true } : chat)));
+      void save((storage) => storage.makeReadOnly(currentChat.id));
+    }
+    setOpenChatId(undefined);
+    setNow(new Date());
+  };
+
+  const openChat = (chatId: string) => {
+    setOpenChatId(chatId);
+    setNewestAnswer(undefined); // Opening a chat must not announce its answer again.
+    setNow(new Date());
   };
 
   return {
     chats,
-    currentChatId,
+    currentChat,
     openChatId,
     now,
     draft,
     sendingState,
+    /** Set while the chat that has just been answered is open. */
+    answerToAnnounce: newestAnswer?.chatId === openChatId ? newestAnswer?.reply : undefined,
+    canSave,
     changeDraft,
     send,
     startNewChat,
-    openChat: (chatId: string) =>
-      setChatsState((state) => ({ ...state, openChatId: chatId, now: new Date() })),
+    openChat,
   };
 }
 
-function addExchange(state: ChatsState, question: string, reply: ChatReply): ChatsState {
-  const { chats, currentChatId, openChatId } = state;
-  const title = "title" in reply ? reply.title : undefined;
-  const newMessages: ChatMessage[] = [
-    { author: "user", text: question },
-    { author: "coach", reply },
-  ];
-  const now = new Date();
+/** Stops saving after the first failure, so that a saved chat never has a gap in it. */
+function useSaving(savedStorage: ChatStorage | undefined) {
+  const storageRef = useRef(savedStorage);
+  const [canSave, setCanSave] = useState(savedStorage !== undefined);
 
-  if (currentChatId === undefined) {
-    const id = `chat-${chats.length + 1}`;
-    return {
-      chats: [{ id, title, lastUsedAt: now, messages: newMessages }, ...chats],
-      currentChatId: id,
-      openChatId: openChatId ?? id, // Someone reading a past chat is not moved away from it.
-      now,
-    };
-  }
-  return {
-    ...state,
-    now,
-    chats: chats.map((chat) =>
-      chat.id === currentChatId
-        ? {
-            ...chat,
-            title: chat.title ?? title,
-            lastUsedAt: now,
-            messages: [...chat.messages, ...newMessages],
-          }
-        : chat,
-    ),
+  const save = async <Result>(
+    write: (storage: ChatStorage) => Promise<Result>,
+  ): Promise<Result | undefined> => {
+    if (!storageRef.current) return undefined;
+    try {
+      return await write(storageRef.current);
+    } catch {
+      storageRef.current = undefined;
+      setCanSave(false);
+      return undefined;
+    }
   };
+  return { canSave, save };
 }

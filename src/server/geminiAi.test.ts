@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatRequest } from "@/shared/chatApi";
-import { BEST_MOVE_BOARD } from "@/shared/exampleBoards";
-import { AI_MODEL_TIMEOUT_MS, AI_MODELS, REPLY_TIMEOUT_MS } from "@/shared/settings";
+import { BEST_MOVE_BOARD, RULE_BOARDS } from "@/shared/exampleBoards";
+import { RULES_EDITION } from "@/shared/rulesEdition";
+import { AI_MODELS } from "@/shared/settings";
 import { chooseAi } from "./chooseAi";
 import { createGeminiAi } from "./geminiAi";
 import { nextPacificMidnight } from "./nextPacificMidnight";
@@ -18,6 +19,9 @@ const rulesAnswer = {
   type: "rulesAnswer",
   text: "No.",
   title: "Castling in check",
+  article: null,
+  exampleBoard: null,
+  board: null,
   position: null,
 };
 
@@ -28,8 +32,12 @@ const answerWith = (answer: unknown) =>
       { type: "model_output", content: [{ type: "text", text: JSON.stringify(answer) }] },
     ],
   });
-const limit = (code: string) => Response.json({ error: { code } }, { status: 429 });
-const dailyLimit = () => limit("quota_exceeded");
+/** Google's real wording. */
+const limit = (size: string) => {
+  const message = `Rate limit exceeded for model gemini-3.8-flash (limit: ${size} on Free Tier).`;
+  return Response.json({ error: { message, code: "too_many_requests" } }, { status: 429 });
+};
+const dailyLimit = () => limit("20 requests per day");
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -44,7 +52,7 @@ afterEach(() => {
 
 const sentBody = (call = 0) => JSON.parse(String(fetchMock.mock.calls[call]?.[1]?.body));
 const ask = (chatRequest = request, signal = new AbortController().signal) =>
-  createGeminiAi({ apiKey: "test-key", modelTimeoutMs: 20 }).reply(chatRequest, signal);
+  createGeminiAi({ apiKey: "test-key", headStartMs: 20 }).reply(chatRequest, signal);
 
 describe("createGeminiAi", () => {
   it("answers with the first model and removes nothing the app needs", async () => {
@@ -87,7 +95,7 @@ describe("createGeminiAi", () => {
     ],
     ["cannot be reached", () => Promise.reject(new Error("network"))],
     [
-      "does not answer in time",
+      "is slow",
       (_url: unknown, options?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           options?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
@@ -97,6 +105,30 @@ describe("createGeminiAi", () => {
     fetchMock.mockImplementationOnce(failure).mockResolvedValueOnce(answerWith(rulesAnswer));
     expect(await ask()).toMatchObject({ text: "No." });
     expect([sentBody(0).model, sentBody(1).model]).toEqual(AI_MODELS.slice(0, 2));
+  });
+
+  it("still uses a slow model when the ones after it fail", async () => {
+    fetchMock.mockImplementation(async () => new Response("", { status: 503 }));
+    fetchMock.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      return answerWith(rulesAnswer);
+    });
+    expect(await ask()).toMatchObject({ text: "No." });
+    expect(fetchMock).toHaveBeenCalledTimes(AI_MODELS.length);
+  });
+
+  it("stops and does not log a slow model once another has answered", async () => {
+    let slowSignal: AbortSignal | null | undefined;
+    fetchMock.mockImplementationOnce((_url, options) => {
+      slowSignal = options?.signal;
+      return new Promise((_resolve, reject) => {
+        slowSignal?.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    });
+    fetchMock.mockResolvedValueOnce(answerWith(rulesAnswer));
+    await ask();
+    expect(slowSignal?.aborted).toBe(true);
+    expect(console.warn).not.toHaveBeenCalled();
   });
 
   it("logs which model failed and why, without the message", async () => {
@@ -121,7 +153,7 @@ describe("createGeminiAi", () => {
 
   it("asks for a short wait when a limit is only for a minute", async () => {
     fetchMock.mockImplementation(async () => dailyLimit());
-    fetchMock.mockImplementationOnce(async () => limit("rate_limit_exceeded"));
+    fetchMock.mockImplementationOnce(async () => limit("5 requests per minute"));
     await expect(ask()).rejects.toBeInstanceOf(AiBusyError);
   });
 
@@ -142,13 +174,64 @@ describe("createGeminiAi", () => {
   it("passes on a full position without a title", async () => {
     const { position } = BEST_MOVE_BOARD;
     fetchMock.mockResolvedValueOnce(
-      answerWith({ type: "positionToConfirm", text: "Is this right?", title: "Extra", position }),
+      answerWith({
+        ...rulesAnswer,
+        type: "positionToConfirm",
+        text: "Is this right?",
+        title: "Extra",
+        position,
+      }),
     );
     expect(await ask()).toEqual({ type: "positionToConfirm", text: "Is this right?", position });
   });
 
-  it("has time to try every model", () => {
-    expect(AI_MODELS.length * AI_MODEL_TIMEOUT_MS).toBeLessThan(REPLY_TIMEOUT_MS);
+  it("shows an Article only when it is in our rules", async () => {
+    fetchMock.mockResolvedValueOnce(answerWith({ ...rulesAnswer, article: "Article 3.8.2" }));
+    expect(await ask()).toMatchObject({
+      article: { number: "3.8.2", inForceFrom: RULES_EDITION.inForceFrom },
+    });
+    fetchMock.mockResolvedValueOnce(answerWith({ ...rulesAnswer, article: "99.1" }));
+    const reply = await ask();
+    expect(reply).toMatchObject({ text: "No." });
+    expect(reply).not.toHaveProperty("article.number");
+  });
+
+  it("uses a ready-made board before one that the AI drew", async () => {
+    const pieces = [{ colour: "white", type: "king", square: "e1" }];
+    const board = { pieces, move: null, isMoveAllowed: true, caption: "Drawn" };
+    fetchMock.mockImplementation(async () =>
+      answerWith({ ...rulesAnswer, exampleBoard: "castling", board }),
+    );
+    expect(await ask()).toMatchObject({ board: RULE_BOARDS.castling });
+    fetchMock.mockImplementation(async () => answerWith({ ...rulesAnswer, board }));
+    expect(await ask()).toMatchObject({ board: { caption: "Drawn" } });
+  });
+
+  it("keeps the answer when its board is broken", async () => {
+    const piece = { colour: "white", type: "king", square: "z9" };
+    const board = { pieces: [piece], move: null, isMoveAllowed: true, caption: "Broken" };
+    fetchMock.mockResolvedValueOnce(answerWith({ ...rulesAnswer, board }));
+    const reply = await ask();
+    expect(reply).toMatchObject({ text: "No." });
+    expect(reply).not.toHaveProperty("board.caption");
+  });
+
+  it.each([
+    ["missing", null],
+    ["empty", " "],
+    ["too long", "Long ".repeat(20)],
+  ])("keeps the answer when its title is %s", async (_name, title) => {
+    fetchMock.mockResolvedValueOnce(answerWith({ ...rulesAnswer, title }));
+    expect(await ask()).toEqual({ type: "rulesAnswer", text: "No.", sources: [] });
+  });
+
+  it("gives no title to a chat that already has one", async () => {
+    fetchMock.mockResolvedValueOnce(answerWith(rulesAnswer));
+    expect(await ask({ ...request, needsTitle: false })).toEqual({
+      type: "rulesAnswer",
+      text: "No.",
+      sources: [],
+    });
   });
 });
 

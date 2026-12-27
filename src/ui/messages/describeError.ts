@@ -32,6 +32,12 @@ export function describeError({ code, tryAgainAt }: MessageError, draft: string)
         advice: "Check your connection and try again.",
         canRetry: true,
       };
+    case "notAnswered":
+      return {
+        title: "Your question wasn’t answered",
+        advice: "The answer hadn’t arrived when this page opened. Your question is still here.",
+        canRetry: true,
+      };
     case "tooManyMessages":
       return {
         title: "Too many messages at once",

@@ -15,7 +15,17 @@ const oldSource: Source = {
 const TEST_REPLIES = {
   rulesAnswer: {
     type: "rulesAnswer",
-    text: "Castling moves your king and a rook together, in one turn.",
+    text: `Castling is a special move that moves your king and a rook together, in one turn. It helps you tuck your king away safely.
+
+**How to do it:** move your king two squares towards the rook. Then place that rook on the square the king just crossed.
+
+**You can castle only if:**
+- Your king and that rook have not moved yet.
+- There are no pieces between them.
+- Your king is not in check. Check means it is under attack.
+- Your king does not cross or land on a square that is under attack.
+
+In this example, White castles on the king’s side: the king goes to g1 and the rook goes to f1 (\`0-0\`).`,
     article: { number: "3.8.2", inForceFrom: RULES_EDITION.inForceFrom },
     sources: [],
     board: CASTLING_BOARD,
@@ -30,7 +40,7 @@ const TEST_REPLIES = {
   },
   ruleNotFound: {
     type: "ruleNotFound",
-    text: "We couldn’t find that rule. I don’t want to guess.",
+    text: "I don’t want to guess.",
   },
   otherTopic: { type: "otherTopic", text: "I can only help with chess rules and moves." },
   missingDetails: { type: "missingDetails", text: "Is the queen white or black?" },

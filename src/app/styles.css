@@ -209,11 +209,89 @@ a {
   background: var(--electric-lilac);
   white-space: pre-wrap;
 }
-.coach-message {
-  display: grid;
-  gap: var(--space-3);
+.message {
+  scroll-margin-top: var(--space-6);
+  animation: arrive 220ms ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.message .coach-label {
+  margin-bottom: var(--space-3);
+}
+.answer-without-board {
   max-width: 46rem;
-  white-space: pre-wrap;
+}
+/* D6: from 1200px the board sits beside the text */
+.answer-with-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(21rem, 33.4vw, 30rem);
+  gap: var(--space-4) 3rem;
+  align-items: start;
+}
+.answer-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.answer-text p {
+  white-space: pre-line;
+}
+.answer-text ul {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.answer-text .alert {
+  margin-top: 0;
+}
+.article-tag {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: inherit;
+  font-size: var(--text-control);
+  text-decoration: none;
+}
+.article-tag:hover {
+  border-color: var(--board-dark);
+}
+.article-tag strong {
+  display: block;
+}
+.article-tag .icon {
+  color: var(--royal-violet);
+}
+.not-saved-notice {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-8);
+  background: var(--electric-lilac);
+  font-size: var(--text-control);
+}
+dialog.card {
+  max-width: min(28rem, calc(100vw - 2rem));
+  color: inherit;
+}
+dialog.card::backdrop {
+  background: rgb(33 21 51 / 55%);
+}
+dialog.card .actions {
+  justify-content: flex-start;
+  margin-top: var(--space-5);
+}
+dialog.card p {
+  margin-top: var(--space-2);
 }
 .message-area {
   min-height: 7.5rem;
@@ -501,6 +579,13 @@ a {
   display: none;
 }
 
+/* D6: below 1200px the board moves under the text */
+@media (max-width: 74.99em) {
+  .answer-with-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* D5: below 900px the chat list becomes a drawer */
 @media (max-width: 56.24em) {
   .below-small-desktop {
@@ -534,6 +619,9 @@ a {
   .chat-header {
     min-height: 3.75rem;
     padding: var(--space-2) var(--space-4);
+  }
+  .not-saved-notice {
+    padding: var(--space-3) var(--space-4);
   }
   .chat-header h1 {
     font-size: 1.25rem;
@@ -646,6 +734,7 @@ a {
   min-height: 34rem;
   border: 1px solid var(--border);
 }
+.component-page .message:not(.user-message),
 .component-page .message-area {
   width: 100%;
 }

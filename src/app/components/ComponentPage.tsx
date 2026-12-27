@@ -10,9 +10,13 @@ import {
 import { formatDateAndTime } from "@/shared/formatDate";
 import { WORDING } from "@/shared/wording";
 import { Board } from "@/ui/board/Board";
+import type { ChatReply } from "@/shared/chatApi";
+import { RULES_EDITION } from "@/shared/rulesEdition";
 import { ChatHeader } from "@/ui/chats/ChatHeader";
 import { ChatList } from "@/ui/chats/ChatList";
 import { SAMPLE_CURRENT_CHAT, SAMPLE_NOW, SAMPLE_PAST_CHATS } from "@/ui/chats/sampleChats";
+import { NotSavedNotice } from "@/ui/chats/NotSavedNotice";
+import { CoachMessage } from "@/ui/messages/CoachMessage";
 import { MessageArea, type MessageAreaState } from "@/ui/messages/MessageArea";
 import type { MessageError } from "@/ui/messages/sendMessage";
 import { Button, IconButton } from "@/ui/shared/Button";
@@ -41,6 +45,18 @@ const EXAMPLE_BOARDS = [
   CASTLING_BOARD,
   BEST_MOVE_BOARD,
   NOT_ALLOWED_BOARD,
+];
+
+const REPLIES: ChatReply[] = [
+  {
+    type: "rulesAnswer",
+    text: "Castling moves your king and a rook together.\n\n**You can castle only if:**\n- Your king and that rook have not moved yet.\n- There are no pieces between them.\n\nThis is written `0-0`.",
+    article: { number: "3.8.2", inForceFrom: RULES_EDITION.inForceFrom },
+    sources: [],
+    board: CASTLING_BOARD,
+  },
+  { type: "ruleNotFound", text: "I don’t want to guess." },
+  { type: "otherTopic", text: "I can only help with chess rules and moves." },
 ];
 
 const ignore = () => {};
@@ -137,6 +153,15 @@ export function ComponentPage() {
         {EXAMPLE_BOARDS.map((board) => (
           <Board key={board.caption} data={board} />
         ))}
+      </Section>
+      <Section title="Messages">
+        <p className="message user-message">How does castling work?</p>
+        {REPLIES.map((reply) => (
+          <CoachMessage key={reply.type} reply={reply} />
+        ))}
+      </Section>
+      <Section title="Notices">
+        <NotSavedNotice />
       </Section>
       <Section title="Message area">
         {MESSAGE_AREAS.map(({ state, draft }, index) => (

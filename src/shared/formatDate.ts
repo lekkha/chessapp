@@ -15,6 +15,14 @@ export function formatDateAndTime(date: Date): string {
   return `${day} at ${formatTime(date)}`;
 }
 
+/** Example: "2023-01-01" gives "1 January 2023" */
+export function formatFullDate(isoDate: string): string {
+  // UTC, because a date without a time could otherwise show as the day before.
+  return new Intl.DateTimeFormat(LOCALE, { dateStyle: "long", timeZone: "UTC" }).format(
+    new Date(isoDate),
+  );
+}
+
 /** Examples: "Today", "Yesterday", "21 Dec" */
 export function formatChatDate(date: Date, now: Date): string {
   const yesterday = new Date(now);
