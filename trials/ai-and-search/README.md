@@ -29,6 +29,7 @@ The latest answers are in [twenty-answers.md](twenty-answers.md). Claude read th
 | Before the shorter instructions | 20       | 16         | 9.1 s   | 61 words       |
 | With the shorter instructions   | 20       | 17         | 8.0 s   | 44 words       |
 | End of Sprint 4                 | 20       | 19         | 6.6 s   | 47 words       |
+| End of Sprint 6                 | 20       | 18         | 10.2 s  | 48 words       |
 
 - **Accuracy rules go last:** when Sprint 4 added more instructions, answers again mixed up "you may claim a draw" and "the game is a draw". Moving the accuracy rules to the end, after the chess rules, fixed it.
 - **Small faults left:** the knight answer says it is the "only" piece that can jump. Two answers write an Article number in the text, and one is longer than 90 words, although the instructions forbid both.

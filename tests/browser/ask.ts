@@ -1,7 +1,12 @@
 import type { Page } from "@playwright/test";
 
+/** Marks the main journeys, which GitHub also runs in Firefox and in WebKit, Safari's engine. */
+export const EVERY_BROWSER = "@every-browser";
+
+export const box = (page: Page) => page.getByRole("textbox", { name: "Your chess question" });
+
 export async function ask(page: Page, question: string) {
-  await page.getByRole("textbox", { name: "Your chess question" }).fill(question);
+  await box(page).fill(question);
   await page.keyboard.press("Enter");
 }
 

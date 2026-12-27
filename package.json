@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:browser": "playwright test",
     "check": "npm run lint && npm run format:check && npm run types && npm run cycles && npm test",
+    "check:release": "next build && node scripts/checkRelease.mjs",
     "trial:ai": "node --env-file-if-exists=.env.local trials/ai-and-search/run.mjs",
     "trial:engine": "node trials/engine/serve.mjs"
   },

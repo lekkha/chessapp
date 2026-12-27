@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { ask, confirmNewChat } from "./ask";
+import { findAccessibilityProblems } from "./accessibility";
+import { ask, confirmNewChat, EVERY_BROWSER } from "./ask";
 
 const menuButton = (page: Page) => page.getByRole("button", { name: "Open chats" });
 const chatList = (page: Page) => page.getByRole("complementary", { name: "Chats" });
@@ -10,13 +10,6 @@ async function startChat(page: Page) {
   await page.goto("/");
   await ask(page, "How does castling work?");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
-}
-
-async function findAccessibilityProblems(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-    .analyze();
-  return violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]);
 }
 
 async function openDrawer(page: Page) {
@@ -59,13 +52,17 @@ for (const [name, close] of Object.entries({
   });
 }
 
-test("choosing a chat closes the drawer and moves focus to the conversation", async ({ page }) => {
-  await openDrawer(page);
-  await chatList(page).getByRole("button", { name: "How castling works" }).click();
-  await expect(chatList(page)).toBeHidden();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
-  await expect(page.getByRole("main")).toBeFocused();
-});
+test(
+  "choosing a chat closes the drawer and moves focus to the conversation",
+  { tag: EVERY_BROWSER },
+  async ({ page }) => {
+    await openDrawer(page);
+    await chatList(page).getByRole("button", { name: "How castling works" }).click();
+    await expect(chatList(page)).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
+    await expect(page.getByRole("main")).toBeFocused();
+  },
+);
 
 test("starting a new chat from the drawer moves focus to the message box", async ({ page }) => {
   await openDrawer(page);

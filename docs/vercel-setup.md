@@ -18,3 +18,11 @@ Vercel's documentation does not say whether step 5 is part of the free plan. If 
 - A change with a failing check does not go live.
 - More than 10 quick requests from one address get status 429.
 - The app reads the visitor's country from the `x-vercel-ip-country` header, which Vercel adds. Check from a blocked country, for example with a VPN, that the "not available" message appears.
+
+## If a release has a fault
+
+1. In the Vercel project, open **Deployments** and find the last version that worked.
+2. Choose **⋯ > Instant Rollback** and confirm. The old version is live again within seconds. The free plan can go back only to the version just before the current one.
+3. Fix the fault, push, and wait for the checks. After a rollback, Vercel does not publish new pushes by itself, so choose **⋯ > Promote to Production** on the fixed version.
+
+Saved chats stay in each visitor's browser, so a rollback does not delete them.

@@ -347,8 +347,8 @@ describe("nextPacificMidnight", () => {
 });
 
 describe("chooseAi", () => {
-  const answer = (scenario: string | null = null) =>
-    chooseAi(scenario).reply(request, new AbortController().signal);
+  const answer = async (scenario: string | null = null) =>
+    (await chooseAi(scenario)).reply(request, new AbortController().signal);
 
   it("ignores test scenarios on the live site, and never gives a test answer there", async () => {
     vi.stubEnv("NODE_ENV", "production");

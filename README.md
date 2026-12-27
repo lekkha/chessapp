@@ -11,14 +11,15 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The page at `/components` shows every shared component.
+Open http://localhost:3000. The page at `/components` shows every shared component. The live app leaves it out.
 
 ## Check it
 
 - `npm run check`: linter, formatting, types, circular imports and unit tests
 - `npm run test:browser`: builds the app and tests it in a browser. Run `npx playwright install chromium` once first.
+- `npm run check:release`: builds the live app and checks that it contains no test replies or sample chats
 
-GitHub runs the same checks on every change, and also looks for leaked keys. See `.github/workflows/checks.yml`.
+GitHub runs the same checks on every change, tries the main journeys in Firefox and WebKit (Safari’s engine) too, and looks for leaked keys. See `.github/workflows/checks.yml`.
 
 Without a Gemini key, `npm run dev` gives a fixed test answer. To get real answers, copy `.env.example` to `.env.local` and add your key.
 

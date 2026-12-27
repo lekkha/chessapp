@@ -58,6 +58,9 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.screen-reader-only[aria-live] {
+  top: 0; /* Below the page, it would make the page scroll. */
+}
 .small {
   font-size: var(--text-control);
 }
@@ -148,7 +151,7 @@ a {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font: 700 var(--text-heading) / 1.2 var(--display);
+  font: 700 min(var(--text-heading), 8vw) / 1.2 var(--display); /* Stays on one line */
   letter-spacing: -0.02em;
 }
 .coach-label {
@@ -167,7 +170,7 @@ a {
   display: grid;
   grid-template-columns: 17.5rem minmax(0, 1fr);
   height: 100vh;
-  height: 100dvh;
+  height: var(--visible-height, 100dvh); /* Set by useVisibleHeight */
 }
 .chat-main {
   display: flex;
@@ -190,6 +193,7 @@ a {
   border-bottom: 1px solid var(--border);
 }
 .conversation {
+  position: relative; /* Keeps its hidden text inside it. Otherwise the whole page would scroll. */
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -631,6 +635,7 @@ dialog.card p {
 
 /* Chat list */
 .chat-list {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -826,6 +831,12 @@ dialog.card p {
   }
   .message-form-foot {
     display: none;
+  }
+  /* A long notice scrolls, so that the chat above it can still be read. */
+  .message-area:has(.message-notice) {
+    flex: none;
+    max-height: 50%;
+    overflow-y: auto;
   }
   .message-field textarea {
     max-height: 5rem;

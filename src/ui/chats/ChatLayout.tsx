@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 import { belowBreakpoint, BREAKPOINTS } from "@/shared/breakpoints";
 import { ChatHeader } from "./ChatHeader";
 import { ChatList, type ChatListProps } from "./ChatList";
+import { useVisibleHeight } from "./useVisibleHeight";
 
 interface ChatLayoutProps extends ChatListProps {
   /** Missing on the Start screen. */
@@ -29,6 +30,7 @@ export function ChatLayout({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const conversationRef = useRef<HTMLElement>(null);
   const nextFocusRef = useRef<FocusTarget>(null);
+  useVisibleHeight();
 
   // Runs after every render, because the target can take focus only once the drawer has changed.
   useEffect(() => {
