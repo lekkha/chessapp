@@ -14,7 +14,7 @@ import {
 } from "@/shared/settings";
 import { errorResponse } from "./errorResponse";
 import { logRequest } from "./logRequest";
-import { type AiService, FreeLimitReachedError } from "./services";
+import { AiBusyError, type AiService, FreeLimitReachedError } from "./services";
 
 interface Options {
   ai: AiService;
@@ -45,6 +45,7 @@ async function answer(
     return { response: Response.json(reply), outcome: reply.type };
   } catch (error) {
     if (error instanceof FreeLimitReachedError) return refuse("freeLimitReached", error.tryAgainAt);
+    if (error instanceof AiBusyError) return refuse("tooManyMessages");
     return refuse("serverError"); // The cause stays out of the reply and the logs (L5).
   }
 }

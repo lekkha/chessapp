@@ -8,7 +8,7 @@ import { TextLink } from "@/ui/shared/TextLink";
 import type { ChatSummary } from "./chatSummary";
 
 export interface ChatListProps {
-  /** Missing until the first message of a new chat is sent. */
+  /** Missing until a new chat has its first answer. */
   currentChat?: ChatSummary;
   pastChats: ChatSummary[];
   openChatId?: string;

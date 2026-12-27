@@ -1,6 +1,6 @@
 import type { ChatSummary } from "./chatSummary";
 
-/** Sample data. SCRUM-16 replaces it with the chats saved in the browser. */
+/** Sample data for tests and the component page. */
 export const SAMPLE_NOW = new Date(2026, 11, 27, 15, 40);
 
 export const SAMPLE_CURRENT_CHAT: ChatSummary = {

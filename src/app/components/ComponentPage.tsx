@@ -1,11 +1,20 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import {
+  BEST_MOVE_BOARD,
+  CASTLING_BOARD,
+  NOT_ALLOWED_BOARD,
+  STARTING_POSITION_BOARD,
+} from "@/shared/exampleBoards";
 import { formatDateAndTime } from "@/shared/formatDate";
 import { WORDING } from "@/shared/wording";
+import { Board } from "@/ui/board/Board";
 import { ChatHeader } from "@/ui/chats/ChatHeader";
 import { ChatList } from "@/ui/chats/ChatList";
 import { SAMPLE_CURRENT_CHAT, SAMPLE_NOW, SAMPLE_PAST_CHATS } from "@/ui/chats/sampleChats";
+import { MessageArea, type MessageAreaState } from "@/ui/messages/MessageArea";
+import type { MessageError } from "@/ui/messages/sendMessage";
 import { Button, IconButton } from "@/ui/shared/Button";
 import { Icon, ICON_NAMES } from "@/ui/shared/Icon";
 import { CoachLabel, Logo } from "@/ui/shared/Logo";
@@ -27,8 +36,34 @@ const COLOUR_TOKENS = [
   "board-dark",
 ];
 
+const EXAMPLE_BOARDS = [
+  STARTING_POSITION_BOARD,
+  CASTLING_BOARD,
+  BEST_MOVE_BOARD,
+  NOT_ALLOWED_BOARD,
+];
+
 const ignore = () => {};
 const pauseEndsAt = new Date(2026, 11, 28, 15, 40);
+
+const question = "How does the knight move?";
+const failed = (code: MessageError["code"], tryAgainAt?: Date): MessageAreaState => ({
+  name: "failed",
+  error: { code, tryAgainAt },
+});
+const MESSAGE_AREAS: { state: MessageAreaState; draft: string }[] = [
+  { state: { name: "ready" }, draft: question },
+  { state: { name: "ready" }, draft: "" },
+  { state: { name: "sending", isBestMoveRequest: false }, draft: question },
+  { state: { name: "sending", isBestMoveRequest: true }, draft: "What’s my best move?" },
+  { state: failed("emptyMessage"), draft: "" },
+  { state: failed("noReply"), draft: question },
+  { state: failed("serverError"), draft: question },
+  { state: { name: "ready" }, draft: "Why? ".repeat(1_120).trim() },
+  { state: failed("tooManyMessages"), draft: question },
+  { state: failed("freeLimitReached", pauseEndsAt), draft: question },
+  { state: { name: "readOnly" }, draft: "" },
+];
 
 /** Every shared component in one place, to compare with designs/components.html. */
 export function ComponentPage() {
@@ -97,6 +132,25 @@ export function ComponentPage() {
       </Section>
       <Section title="Header">
         <ChatHeader title={SAMPLE_CURRENT_CHAT.title} canStartNewChat onStartNewChat={ignore} />
+      </Section>
+      <Section title="Boards and pieces">
+        {EXAMPLE_BOARDS.map((board) => (
+          <Board key={board.caption} data={board} />
+        ))}
+      </Section>
+      <Section title="Message area">
+        {MESSAGE_AREAS.map(({ state, draft }, index) => (
+          <div key={index} className="message-area">
+            <MessageArea
+              state={state}
+              draft={draft}
+              usedWordCount={1_204}
+              onChangeDraft={ignore}
+              onSend={ignore}
+              onStartNewChat={ignore}
+            />
+          </div>
+        ))}
       </Section>
     </main>
   );

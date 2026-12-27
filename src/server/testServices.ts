@@ -1,4 +1,5 @@
 import type { ChatReply, Source } from "@/shared/chatApi";
+import { BEST_MOVE_BOARD, CASTLING_BOARD } from "@/shared/exampleBoards";
 import { RULES_EDITION } from "@/shared/rulesEdition";
 import { type AiService, FreeLimitReachedError, type SearchService } from "./services";
 
@@ -17,7 +18,7 @@ const TEST_REPLIES = {
     text: "Castling moves your king and a rook together, in one turn.",
     article: { number: "3.8.2", inForceFrom: RULES_EDITION.inForceFrom },
     sources: [],
-    board: {},
+    board: CASTLING_BOARD,
     title: "How castling works",
   },
   webAnswer: {
@@ -40,14 +41,12 @@ const TEST_REPLIES = {
   positionToConfirm: {
     type: "positionToConfirm",
     text: "Is this your position?",
-    position: "6k1/5ppp/8/8/8/8/1r3PPP/4R1K1 w - - 0 1",
-    board: {},
+    position: BEST_MOVE_BOARD.position,
   },
   bestMove: {
     type: "bestMove",
     text: "Move your rook to e8. It is checkmate.",
     move: "e1e8",
-    board: {},
     title: "Checkmate on the back rank",
   },
 } satisfies Record<string, ChatReply>;

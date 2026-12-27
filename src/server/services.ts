@@ -10,6 +10,9 @@ export interface SearchService {
   findSources(topic: string, signal: AbortSignal): Promise<Source[]>;
 }
 
+/** Every AI model is over a limit, but at least one limit is short, so waiting a moment may help. */
+export class AiBusyError extends Error {}
+
 /** L9: every AI model has reached its free limit. */
 export class FreeLimitReachedError extends Error {
   constructor(readonly tryAgainAt: Date) {

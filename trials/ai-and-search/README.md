@@ -8,6 +8,7 @@
 2. Copy `.env.example` to `.env.local` and add both keys. Git ignores `.env.local`.
 3. See which models your account offers: `npm run trial:ai -- --list`
 4. Try the ones you want, best first: `npm run trial:ai -- <model> <model>`
+5. Put the final names and order in `AI_MODELS` in `src/shared/settings.ts`. Then run `npm run dev` and ask a question, to check the app itself
 
 Each model uses 6 requests. The answers and times are saved in `results.md`.
 

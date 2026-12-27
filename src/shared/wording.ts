@@ -15,6 +15,25 @@ export const WORDING = {
   savedInBrowser:
     "Chessmate saves your chats only in this browser. Clearing browser data deletes them.",
   readPrivacyNotice: "Read the privacy notice",
+  waitForAnswer: "Wait for your answer first",
+  welcome:
+    "Hi, I’m Chessmate, an AI chess coach. Ask me about any chess rule, or describe a position and I’ll help you find a good move. No question is too basic.",
+  tryAsking: "Try asking",
+  replaceDraft: "Replace the text in your message box with this example?",
+  privacyNoteTitle: "Chessmate saves your chats in this browser",
+  privacyNote:
+    "Clearing your browser data deletes them. Chessmate doesn’t store your messages on its server. Google’s AI answers them, and Google may use them to improve its products, so don’t type personal details. If you use the microphone, your browser may send audio to its speech service. You must be 18 or over to use Chessmate.",
+  youSaid: "You said:",
+  questionLabel: "Your chess question",
+  questionPlaceholder: "Ask about a rule or a move",
+  ask: "Ask Chessmate",
+  tryAgain: "Try again",
+  typeToSend: "Type a question to send it",
+  workingOnAnswer: "Working on your answer…",
+  lookingForBestMove: "Looking for your best move…",
+  chatIsReadOnly: "This chat is read only",
+  chatIsReadOnlyAdvice: "Start a new chat to ask another question.",
+  notAllowed: "Not allowed",
   notInCountry: "Chessmate isn’t available in your country yet.",
   notInCountryReason: "The free AI service we use can’t be offered there.",
 } as const;

@@ -3,8 +3,7 @@
 // Add your keys to .env.local first. Use --list to see the models without asking any questions.
 import { readFile, writeFile } from "node:fs/promises";
 
-const GEMINI_URL =
-  process.env.GEMINI_URL ?? "https://generativelanguage.googleapis.com/v1beta/models";
+const GEMINI_URL = process.env.GEMINI_URL ?? "https://generativelanguage.googleapis.com/v1beta";
 const TAVILY_URL = process.env.TAVILY_URL ?? "https://api.tavily.com/search";
 const PAUSE_MS = Number(process.env.TRIAL_PAUSE_MS ?? 7_000); // Stays under about 10 requests a minute.
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -22,11 +21,31 @@ const INSTRUCTIONS = `You are Chessmate, a friendly AI chess coach for beginners
 Answer rules questions only from the rules below, and give the Article number.
 Never choose a best move yourself. If a position is incomplete, ask for what is missing.
 If it is complete, repeat it and ask the user to confirm it. Politely decline other topics.
-Reply with JSON only: {"type": "rulesAnswer" | "ruleNotFound" | "otherTopic" | "missingDetails" |
-"impossiblePosition" | "positionToConfirm", "text": string, "article": string or null,
-"position": FEN string or null}.
+"position" is in FEN, or null.
 
 `;
+
+const ANSWER_SCHEMA = {
+  type: "object",
+  properties: {
+    type: {
+      type: "string",
+      enum: [
+        "rulesAnswer",
+        "ruleNotFound",
+        "otherTopic",
+        "missingDetails",
+        "impossiblePosition",
+        "positionToConfirm",
+      ],
+    },
+    text: { type: "string" },
+    article: { type: ["string", "null"] },
+    position: { type: ["string", "null"] },
+  },
+  required: ["type", "text", "article", "position"],
+  additionalProperties: false,
+};
 
 function requireKey(name) {
   const key = process.env[name];
@@ -54,7 +73,9 @@ const geminiHeaders = {
 };
 
 async function listFlashModels() {
-  const { models } = await requestJson(`${GEMINI_URL}?pageSize=1000`, { headers: geminiHeaders });
+  const { models } = await requestJson(`${GEMINI_URL}/models?pageSize=1000`, {
+    headers: geminiHeaders,
+  });
   return models
     .filter(({ supportedGenerationMethods }) =>
       supportedGenerationMethods?.includes("generateContent"),
@@ -67,16 +88,24 @@ async function listFlashModels() {
 async function askGemini(model, instructions, question) {
   const startedAt = Date.now();
   try {
-    const body = await requestJson(`${GEMINI_URL}/${model}:generateContent`, {
+    // The same address and settings as src/server/geminiAi.ts, so this also proves that they work.
+    const { steps } = await requestJson(`${GEMINI_URL}/interactions`, {
       method: "POST",
-      headers: geminiHeaders,
+      headers: { ...geminiHeaders, "Api-Revision": "2026-05-20" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instructions }] },
-        contents: [{ role: "user", parts: [{ text: question }] }],
-        generationConfig: { responseMimeType: "application/json" },
+        model,
+        store: false,
+        system_instruction: instructions,
+        input: question,
+        response_format: { type: "text", mime_type: "application/json", schema: ANSWER_SCHEMA },
+        generation_config: { thinking_level: "low" },
       }),
     });
-    const answer = body.candidates?.[0]?.content?.parts?.map(({ text }) => text).join("");
+    const answer = steps
+      ?.filter(({ type }) => type === "model_output")
+      .flatMap(({ content }) => content ?? [])
+      .map(({ text }) => text ?? "")
+      .join("");
     return { seconds: (Date.now() - startedAt) / 1000, answer: answer || "(empty reply)" };
   } catch (error) {
     return { seconds: (Date.now() - startedAt) / 1000, answer: `Failed: ${error.message}` };

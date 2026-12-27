@@ -18,6 +18,10 @@ Open http://localhost:3000. The page at `/components` shows every shared compone
 - `npm run check`: linter, formatting, types, circular imports and unit tests
 - `npm run test:browser`: builds the app and tests it in a browser. Run `npx playwright install chromium` once first.
 
+GitHub runs the same checks on every change, and also looks for leaked keys. See `.github/workflows/checks.yml`.
+
+Without a Gemini key, `npm run dev` gives a fixed test answer. To get real answers, copy `.env.example` to `.env.local` and add your key.
+
 ## Folders
 
 | Folder       | What it holds                                           |
@@ -31,8 +35,8 @@ Open http://localhost:3000. The page at `/components` shows every shared compone
 | `trials`     | Small tests of the AI, search and engine. Not app code. |
 | `designs`    | The approved designs                                    |
 
-## Licence
+## Licences
 
 Chessmate is free software under the [GNU General Public License v3](LICENSE).
 
-It uses [Stockfish.js 19.0.2](https://github.com/nmrugg/stockfish.js/tree/v19.0.2) by Nathan Rugg, a browser version of the [Stockfish](https://github.com/official-stockfish/Stockfish) chess engine. Both use the GPL v3.
+It uses [Stockfish.js 19.0.2](https://github.com/nmrugg/stockfish.js/tree/v19.0.2) by Nathan Rugg, a browser version of the [Stockfish](https://github.com/official-stockfish/Stockfish) chess engine. Both use the GPL v3. It also uses [chess.js](https://github.com/jhlywa/chess.js) by Jeff Hlywa (BSD 2-Clause).

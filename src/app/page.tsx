@@ -1,5 +1,5 @@
-import { SampleChatScreen } from "@/ui/chats/SampleChatScreen";
+import { ChatScreen } from "@/ui/chats/ChatScreen";
 
 export default function HomePage() {
-  return <SampleChatScreen />;
+  return <ChatScreen />;
 }

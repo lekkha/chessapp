@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { boardDataSchema, moveSchema, positionSchema } from "./boardData";
 import { CONTEXT_MESSAGE_LIMIT } from "./settings";
 
 /** The one format the browser and the server use to talk to each other. */
@@ -7,9 +8,6 @@ const contextMessage = z.strictObject({
   author: z.enum(["user", "coach"]),
   text: z.string(),
 });
-
-const position = z.string().min(1).max(100); // FEN. SCRUM-25 adds the full checks.
-const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/); // Such as "e1e8" or "a7a8q"
 
 export const chatRequestSchema = z.discriminatedUnion("type", [
   z.strictObject({
@@ -20,8 +18,8 @@ export const chatRequestSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: z.literal("explainMove"),
-    position,
-    move,
+    position: positionSchema,
+    move: moveSchema,
     needsTitle: z.boolean(),
   }),
 ]);
@@ -40,7 +38,6 @@ const article = z.strictObject({
   inForceFrom: z.iso.date(),
 });
 
-const boardData = z.record(z.string(), z.unknown()); // A placeholder until SCRUM-25 defines it.
 const text = z.string().min(1);
 const title = z.string().min(1).optional(); // H4
 
@@ -50,15 +47,15 @@ export const chatReplySchema = z.discriminatedUnion("type", [
     text,
     article: article.optional(),
     sources: z.array(source),
-    board: boardData.optional(),
+    board: boardDataSchema.optional().catch(undefined), // B3: a broken board never blocks the text
     title,
   }),
   z.strictObject({ type: z.literal("ruleNotFound"), text, title }),
   z.strictObject({ type: z.literal("otherTopic"), text, title }),
   z.strictObject({ type: z.literal("missingDetails"), text }),
   z.strictObject({ type: z.literal("impossiblePosition"), text }),
-  z.strictObject({ type: z.literal("positionToConfirm"), text, position, board: boardData }),
-  z.strictObject({ type: z.literal("bestMove"), text, move, board: boardData, title }),
+  z.strictObject({ type: z.literal("positionToConfirm"), text, position: positionSchema }),
+  z.strictObject({ type: z.literal("bestMove"), text, move: moveSchema, title }),
 ]);
 export type ChatReply = z.infer<typeof chatReplySchema>;
 
@@ -67,7 +64,7 @@ export const ERROR_CODES = [
   "emptyMessage",
   "messageTooLong",
   "invalidRequest",
-  "tooManyMessages", // L8: Vercel's firewall sends this 429, so go by its status, not its body.
+  "tooManyMessages", // L8: Vercel's firewall also sends 429, so go by the status, not the body.
   "freeLimitReached",
   "serverError",
   "countryNotServed",

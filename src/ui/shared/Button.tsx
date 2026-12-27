@@ -1,25 +1,25 @@
 import { type ComponentProps, useId } from "react";
 import { Icon, type IconName } from "./Icon";
 
-interface ButtonProps extends Omit<ComponentProps<"button">, "disabled" | "className"> {
+interface ButtonProps extends Omit<ComponentProps<"button">, "className"> {
   variant: "primary" | "secondary";
-  /** Disables the button and shows why below it. */
+  /** Disables the button and shows why below it. Use `disabled` if the reason is shown elsewhere. */
   disabledReason?: string;
 }
 
-export function Button({ variant, disabledReason, ...buttonProps }: ButtonProps) {
+export function Button({ variant, disabledReason, disabled = false, ...buttonProps }: ButtonProps) {
   const reasonId = useId();
-  const isDisabled = disabledReason !== undefined;
+  const hasReason = disabledReason !== undefined;
   return (
     <>
       <button
         type="button"
         className={`button button-${variant}`}
-        disabled={isDisabled}
-        aria-describedby={isDisabled ? reasonId : undefined}
+        disabled={disabled || hasReason}
+        aria-describedby={hasReason ? reasonId : undefined}
         {...buttonProps}
       />
-      {isDisabled && (
+      {hasReason && (
         <p id={reasonId} className="small muted">
           {disabledReason}
         </p>

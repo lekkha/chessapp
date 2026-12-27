@@ -59,7 +59,7 @@ export function ChatLayout({
   }, [isDrawerOpen, setDrawer]);
 
   const startNewChat = () => {
-    setDrawer(false, "conversation");
+    setDrawer(false, null); // onStartNewChat moves focus to the text box.
     chatListProps.onStartNewChat();
   };
   const openChat = (chatId: string) => {

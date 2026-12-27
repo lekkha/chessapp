@@ -1,12 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { ask } from "./ask";
 
 const menuButton = (page: Page) => page.getByRole("button", { name: "Open chats" });
 const chatList = (page: Page) => page.getByRole("complementary", { name: "Chats" });
 
+/** The test AI answers every question about castling. */
+async function startChat(page: Page) {
+  await page.goto("/");
+  await ask(page, "How does castling work?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
+}
+
 async function openDrawer(page: Page) {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/");
+  await startChat(page);
   await menuButton(page).click();
   await expect(page.getByRole("button", { name: "Close chats" })).toBeFocused();
 }
@@ -46,10 +54,17 @@ for (const [name, close] of Object.entries({
 
 test("choosing a chat closes the drawer and moves focus to the conversation", async ({ page }) => {
   await openDrawer(page);
-  await page.getByRole("button", { name: /Why stalemate is a draw/ }).click();
+  await chatList(page).getByRole("button", { name: "How castling works" }).click();
   await expect(chatList(page)).toBeHidden();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Why stalemate is a draw");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("How castling works");
   await expect(page.getByRole("main")).toBeFocused();
+});
+
+test("starting a new chat from the drawer moves focus to the message box", async ({ page }) => {
+  await openDrawer(page);
+  await chatList(page).getByRole("button", { name: "Start new chat" }).click();
+  await expect(chatList(page)).toBeHidden();
+  await expect(page.getByRole("textbox", { name: "Your chess question" })).toBeFocused();
 });
 
 test("widening the window closes the drawer", async ({ page }) => {
@@ -61,7 +76,7 @@ test("widening the window closes the drawer", async ({ page }) => {
 
 test("a new chat shows the Start screen without a header", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
-  await page.goto("/");
+  await startChat(page);
   await page.getByRole("button", { name: "Start new chat" }).click();
   await expect(page.getByRole("banner")).toBeHidden();
   await expect(page.getByText("You’re already in a new chat")).toBeVisible();
@@ -88,7 +103,7 @@ for (const width of [320, 375, 768, 1024, 1440]) {
 
 test("a very long title does not push the page sideways or cover the buttons", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/");
+  await startChat(page);
   const title = page.getByRole("heading", { level: 1 });
   await title.evaluate((heading) => (heading.textContent = "Zugzwang".repeat(20)));
   const titleBox = (await title.boundingBox())!;
@@ -111,7 +126,7 @@ test("shared components pass the accessibility checks", async ({ page }) => {
 
 test("button feedback matches the design, and reduced motion removes it", async ({ page }) => {
   await page.goto("/components");
-  const button = page.getByRole("button", { name: "Ask Chessmate" });
+  const button = page.getByRole("button", { name: "Ask Chessmate" }).first();
   const colour = () => button.evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(await colour()).toBe("rgb(89, 40, 206)");
   await button.hover();
