@@ -22,10 +22,16 @@
 
 ## The 20 test questions in the app (SCRUM-27)
 
-Five runs on 27 December 2026. In the last one, the AI could only name ready-made boards. Claude read the answers, so someone who knows chess still needs to check them.
+The latest answers are in [twenty-answers.md](twenty-answers.md). They were asked on 27 December 2026, after the instructions were changed to keep answers short and close to our rules. Claude read them, so someone who knows chess still needs to check them.
 
-- **Answers in the last run:** all 20 arrived. One had a mistake that could mislead: for "check and checkmate" it said that when your own king is checkmated, "you win". The touch-move answer left out that the touch must be on purpose.
-- **Speed:** 15 of 20 arrived within 5 seconds, and one took 29 seconds. The target of 80% (16 of 20) was met in only one of the five runs.
+| Run on 27 December 2026     | Answered | Within 5 s | Slowest | Average length |
+| --------------------------- | -------- | ---------- | ------- | -------------- |
+| Just before the change      | 20       | 16         | 9.1 s   | 61 words       |
+| With the final instructions | 20       | 17         | 8.0 s   | 44 words       |
+
+- **Accuracy:** before, one answer said the same position must come "five times in a row", and gave the wrong moment to claim a draw. Others added reasons that are not in our rules. Claude found no misleading answer in the final run.
+- **Small gaps left:** the castling answer does not say that a piece in between, or landing on an attacked square, also stops castling. One answer wrote an Article number in its text, although the instructions forbid it.
+- **Speed:** the target is 80% (16 of 20) within 5 seconds. Five earlier runs met it only once, so it still depends on how busy Google is.
 - **Failures:** two questions got no answer in one earlier run, before the 3-second rule.
 
 ## Use this in later tickets
