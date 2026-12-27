@@ -21,7 +21,6 @@ const rulesAnswer = {
   title: "Castling in check",
   article: null,
   exampleBoard: null,
-  board: null,
   position: null,
 };
 
@@ -196,24 +195,16 @@ describe("createGeminiAi", () => {
     expect(reply).not.toHaveProperty("article.number");
   });
 
-  it("uses a ready-made board before one that the AI drew", async () => {
-    const pieces = [{ colour: "white", type: "king", square: "e1" }];
-    const board = { pieces, move: null, isMoveAllowed: true, caption: "Drawn" };
-    fetchMock.mockImplementation(async () =>
-      answerWith({ ...rulesAnswer, exampleBoard: "castling", board }),
-    );
+  it("shows the ready-made board that the AI names, and never one that it draws", async () => {
+    fetchMock.mockResolvedValueOnce(answerWith({ ...rulesAnswer, exampleBoard: "castling" }));
     expect(await ask()).toMatchObject({ board: RULE_BOARDS.castling });
-    fetchMock.mockImplementation(async () => answerWith({ ...rulesAnswer, board }));
-    expect(await ask()).toMatchObject({ board: { caption: "Drawn" } });
-  });
-
-  it("keeps the answer when its board is broken", async () => {
-    const piece = { colour: "white", type: "king", square: "z9" };
-    const board = { pieces: [piece], move: null, isMoveAllowed: true, caption: "Broken" };
-    fetchMock.mockResolvedValueOnce(answerWith({ ...rulesAnswer, board }));
-    const reply = await ask();
-    expect(reply).toMatchObject({ text: "No." });
-    expect(reply).not.toHaveProperty("board.caption");
+    fetchMock.mockResolvedValueOnce(answerWith({ ...rulesAnswer, board: RULE_BOARDS.castling }));
+    expect(await ask()).toEqual({
+      type: "rulesAnswer",
+      text: "No.",
+      sources: [],
+      title: "Castling in check",
+    });
   });
 
   it.each([

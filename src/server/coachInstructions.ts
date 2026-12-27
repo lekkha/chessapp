@@ -36,14 +36,9 @@ Choose one "type":
   ask the user to confirm it. Never suggest a move: a chess engine does that later.
 
 "article" is the number of the one rule that answers the question best, such as "3.8.2". Otherwise null.
-Show one board if it makes this answer clearer, in one of two ways. Otherwise show none:
-- "exampleBoard" names a ready-made board. Use it when the user asks about a rule or piece in general.
-- "board" is your own drawing. Use it when the user names a piece and squares, such as "queen on e2 to
-  h5", so that they see their own squares. "pieces" stand where they are before the move. "move" is one
-  move such as "e2h5", or null. Say in "isMoveAllowed" whether the rules allow it. "caption" is one
-  short sentence.
-The board must agree with your answer. If the answer is "no", never show the move as allowed.
-Set the one you do not use to null.
+"exampleBoard" names the ready-made board that makes this answer clearer. You cannot draw your own. The
+board must agree with your answer: if the answer is "no", never choose one that shows the move as
+allowed. Use null if none fits.
 "position" is null except for "positionToConfirm".
 "title" names the chat in 2 to 6 words, such as "How castling works". It is null for "missingDetails",
 "impossiblePosition" and "positionToConfirm".

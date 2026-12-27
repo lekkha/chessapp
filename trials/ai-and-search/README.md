@@ -17,19 +17,21 @@
 - **Format:** Google refused the board format as too complex until we removed the limits on list lengths. Text patterns and lengths were already left out, because Google does not document them.
 - **Limits:** 3.8 Flash allows 5 requests a minute and 20 a day. Google sends the code `too_many_requests` for both, and only its message says "per day". `src/server/geminiAi.ts` reads that message.
 - **Tavily:** gave ten links about why White moves first, four of them without a date.
-- **Good enough?** Flash-Lite is good enough for text and for sorting questions, but not yet for boards. The project owner still has to agree.
+- **Good enough?** Flash-Lite is good enough for text and for sorting questions, but not for drawing boards. The project owner therefore decided that boards in rules answers are always ready-made.
 - **Instructions that helped:** the app's instructions say that a chess engine chooses the move later. Without that line, 3.5 Flash-Lite refused a full position.
 
 ## The 20 test questions in the app (SCRUM-27)
 
-The last of four runs on 27 December 2026, all answered by Flash-Lite:
+Five runs on 27 December 2026. In the last one, the AI could only name ready-made boards. Claude read the answers, so someone who knows chess still needs to check them.
 
-- All 20 were answered. Claude read the answers and found no serious mistakes. Someone who knows chess should confirm this.
-- 16 arrived within 5 seconds, which only just meets the target of 80%. The three earlier runs managed 15 each, and in one of them two questions got no answer. That was before the 3-second rule.
+- **Answers in the last run:** all 20 arrived. One had a mistake that could mislead: for "check and checkmate" it said that when your own king is checkmated, "you win". The touch-move answer left out that the touch must be on purpose.
+- **Speed:** 15 of 20 arrived within 5 seconds, and one took 29 seconds. The target of 80% (16 of 20) was met in only one of the five runs.
+- **Failures:** two questions got no answer in one earlier run, before the 3-second rule.
 
 ## Use this in later tickets
 
-- **Boards (SCRUM-27):** tell the AI to clear the squares between the king and rook for castling, and to leave `enPassantSquare` empty when the pawn's two-square move is itself an arrow. Leave limits and patterns out of the format sent to Google.
+- **Boards (SCRUM-27):** the AI only names a ready-made board. It never draws one.
+- **Positions (SCRUM-29):** leave length limits and patterns out of the format sent to Google.
 - **Article numbers (SCRUM-27):** models also sent "Article 3.8.2" and "3.8.2, 3.8.2.1". Clean the number up, or leave it out and keep the answer.
 - **Dates (SCRUM-28):** Tavily sends "Sun, 01 Feb 2026 00:50:54 GMT". The app needs "2026-02-01".
 

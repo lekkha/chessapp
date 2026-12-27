@@ -1,5 +1,5 @@
 import type { BoardData, Piece } from "./boardData";
-import { describePosition } from "./describePosition";
+import { describePieces } from "./describePieces";
 
 /** Ready-made boards. SCRUM-11 approved the first four, and every one is tested as real chess. */
 
@@ -103,14 +103,14 @@ function boardWithRings(
     position,
     highlightedSquares,
     caption,
-    description: describePosition(position),
+    description: describePieces(boardPieces),
   };
 }
 
 const ROOK_SQUARES = "d1 d2 d3 d5 d6 d7 d8 a4 b4 c4 e4 f4 g4 h4".split(" ");
 const BISHOP_SQUARES = "a1 b2 c3 e5 f6 g7 h8 a7 b6 c5 e3 f2 g1".split(" ");
 
-/** The AI chooses one of these by name, because it often makes mistakes when it draws its own. */
+/** B2: the AI only names one of these. It never draws a board, because it often made mistakes. */
 export const RULE_BOARDS = {
   startingPosition: STARTING_POSITION_BOARD,
   castling: CASTLING_BOARD,

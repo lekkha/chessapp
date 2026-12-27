@@ -1,5 +1,6 @@
 // SCRUM-20: tries the free Gemini models and Tavily, and adds the answers to results.md.
 // Run it with: npm run trial:ai -- <model> <model>
+// It still asks for drawn boards, as a record of the trial. The app no longer lets the AI draw them.
 // Add your keys to .env.local first. Use --list to see the models without asking any questions.
 import { appendFile, readFile } from "node:fs/promises";
 import { z } from "zod";

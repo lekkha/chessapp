@@ -1,17 +1,12 @@
-import { type Piece, PIECE_TYPES, type Position } from "./boardData";
+import { type Piece, PIECE_TYPES } from "./boardData";
 import { joinWithAnd } from "./joinWithAnd";
 
 /**
  * Says where every piece is, for screen readers (B5).
- * Example: "White king on g1 and pawns on f2 and g2. Black king on g8. White to move."
+ * Example: "White king on g1 and pawns on f2 and g2. Black king on g8."
  */
-export function describePosition({ pieces, sideToMove }: Pick<Position, "pieces" | "sideToMove">) {
-  const sentences = [
-    describeSide(pieces, "white"),
-    describeSide(pieces, "black"),
-    sideToMove && `${capitalise(sideToMove)} to move.`,
-  ];
-  return sentences.filter(Boolean).join(" ");
+export function describePieces(pieces: Piece[]): string {
+  return [describeSide(pieces, "white"), describeSide(pieces, "black")].filter(Boolean).join(" ");
 }
 
 function describeSide(pieces: Piece[], colour: Piece["colour"]): string | null {

@@ -25,7 +25,6 @@ const answer = JSON.stringify({
   title: MARK,
   article: null,
   exampleBoard: null,
-  board: null,
   position: null,
 });
 

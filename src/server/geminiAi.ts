@@ -4,7 +4,6 @@ import { type ChatReply, chatReplySchema, type ChatRequest } from "@/shared/chat
 import { RULE_BOARD_NAMES, RULE_BOARDS } from "@/shared/exampleBoards";
 import { RULES_EDITION } from "@/shared/rulesEdition";
 import { AI_MODEL_HEAD_START_MS, AI_MODELS, TITLE_CHARACTER_LIMIT } from "@/shared/settings";
-import { buildBoard } from "./buildBoard";
 import { findArticleNumber } from "./chessRules";
 import { COACH_INSTRUCTIONS } from "./coachInstructions";
 import { firstSuccess } from "./firstSuccess";
@@ -21,14 +20,6 @@ const API_REVISION = "2026-05-20";
 const DAILY_LIMIT_MESSAGE = /per day/i;
 
 type MessageRequest = Extract<ChatRequest, { type: "message" }>;
-
-const aiPieces = z.array(
-  z.object({
-    colour: z.enum(COLOURS),
-    type: z.enum(PIECE_TYPES),
-    square: z.string().describe("Such as e4"),
-  }),
-);
 
 /**
  * What the AI fills in. It is one simple object, because Google refuses complex formats and small
@@ -47,17 +38,15 @@ const aiAnswerSchema = z.object({
   title: z.string().nullable(),
   article: z.string().nullable(),
   exampleBoard: z.enum(RULE_BOARD_NAMES).nullable(),
-  board: z
-    .object({
-      pieces: aiPieces,
-      move: z.string().nullable(),
-      isMoveAllowed: z.boolean(),
-      caption: z.string(),
-    })
-    .nullable(),
   position: z
     .object({
-      pieces: aiPieces,
+      pieces: z.array(
+        z.object({
+          colour: z.enum(COLOURS),
+          type: z.enum(PIECE_TYPES),
+          square: z.string().describe("Such as e4"),
+        }),
+      ),
       sideToMove: z.enum(COLOURS),
       castlingRights: z.array(z.enum(CASTLING_RIGHTS)).describe("Only rights the user stated"),
       enPassantSquare: z.string().nullable(),
@@ -176,7 +165,7 @@ function toChatReply(answer: AiAnswer, needsTitle: boolean): ChatReply {
     case "rulesAnswer": {
       const number = findArticleNumber(answer.article ?? "");
       const article = number && { number, inForceFrom: RULES_EDITION.inForceFrom };
-      const board = chooseBoard(answer);
+      const board = answer.exampleBoard ? RULE_BOARDS[answer.exampleBoard] : undefined;
       return chatReplySchema.parse({ type, text, article, sources: [], board, title });
     }
     case "ruleNotFound":
@@ -187,11 +176,6 @@ function toChatReply(answer: AiAnswer, needsTitle: boolean): ChatReply {
     default:
       return chatReplySchema.parse({ type, text });
   }
-}
-
-function chooseBoard({ exampleBoard, board }: AiAnswer) {
-  if (exampleBoard) return RULE_BOARDS[exampleBoard];
-  return board ? buildBoard(board) : undefined;
 }
 
 /** H4: without a usable title, the browser uses the opening words of the question. */
