@@ -1,13 +1,28 @@
 import { useRef, useState } from "react";
+import type { ChessEngine } from "@/chess/engine";
+import { reviewReply } from "@/chess/reviewPosition";
+import { toFen } from "@/chess/rulesLibrary";
+import type { Position } from "@/shared/boardData";
 import type { ChatReply } from "@/shared/chatApi";
+import { REPLY_TIMEOUT_MS } from "@/shared/settings";
 import type { MessageFormState } from "@/ui/messages/MessageArea";
-import { sendMessage } from "@/ui/messages/sendMessage";
-import { addExchange, createChat, selectContext } from "./chat";
+import type { ConfirmationState } from "@/ui/messages/PositionCheck";
+import { type MessageError, sendMessage, type SendResult } from "@/ui/messages/sendMessage";
+import {
+  addExchange,
+  type Chat,
+  createChat,
+  type Exchange,
+  findOpenPosition,
+  isTypedConfirmation,
+  selectContext,
+} from "./chat";
 import type { ChatStorage, SavedChats } from "./chatStorage";
 import { EXAMPLE_QUESTIONS } from "./exampleQuestions";
+import { addToUsage, findPauseEnd, findUsedWordCount } from "./usage";
 
 /** Keeps the chats for the screen, and saves every change in the browser. */
-export function useChats(saved: SavedChats) {
+export function useChats(saved: SavedChats, engine: ChessEngine) {
   const [chats, setChats] = useState(saved.chats); // Newest first.
   const currentChat = chats.find(({ isReadOnly }) => !isReadOnly);
   /** Missing on the Start screen. */
@@ -20,6 +35,10 @@ export function useChats(saved: SavedChats) {
       ? { name: "failed", error: { code: "notAnswered" } } // The page closed too early.
       : { name: "ready" },
   );
+  const [confirmationState, setConfirmationState] = useState<ConfirmationState>({
+    name: "waiting",
+  });
+  const [usage, setUsage] = useState(saved.usage);
   const [newestAnswer, setNewestAnswer] = useState<{ chatId: string; reply: ChatReply }>();
   // State changes only after a render, so a quick second Enter needs this.
   const isSendingRef = useRef(false);
@@ -31,6 +50,39 @@ export function useChats(saved: SavedChats) {
     void save((storage) => storage.saveDraft({ text: newDraft, wasSent: false }));
   };
 
+  /** Gets a reply and saves it with its question. A failed request changes nothing (L7). */
+  const exchange = async (
+    chat: Chat,
+    { question, isConfirmation }: Pick<Exchange, "question" | "isConfirmation">,
+    getReply: () => Promise<SendResult>,
+  ): Promise<MessageError | undefined> => {
+    const sentAt = new Date();
+    const newestUsage = (await save((storage) => storage.loadUsage())) ?? usage;
+    setUsage(newestUsage);
+    const pauseEnd = findPauseEnd(newestUsage, sentAt, isConfirmation);
+    if (pauseEnd) return { code: "paused", tryAgainAt: pauseEnd };
+
+    const result = await getReply();
+    if ("error" in result) return result.error;
+
+    const newExchange: Exchange = {
+      question,
+      reply: reviewReply(result.reply),
+      sentAt,
+      isConfirmation,
+    };
+    const updated = (await save((storage) => storage.saveExchange(chat, newExchange))) ?? {
+      chat: addExchange(chat, newExchange),
+      usage: addToUsage(newestUsage, newExchange),
+    };
+    setChats((shownChats) => [updated.chat, ...shownChats.filter(({ id }) => id !== chat.id)]);
+    setUsage(updated.usage);
+    setOpenChatId((openId) => openId ?? chat.id); // Someone reading a past chat stays there.
+    setNewestAnswer({ chatId: chat.id, reply: newExchange.reply });
+    setNow(new Date());
+    return undefined;
+  };
+
   const send = async () => {
     if (isSendingRef.current) return;
     const message = draft.trim();
@@ -38,37 +90,53 @@ export function useChats(saved: SavedChats) {
       setSendingState({ name: "failed", error: { code: "emptyMessage" } });
       return;
     }
+    if (currentChat && isTypedConfirmation(currentChat.messages, message)) {
+      return confirmPosition(message);
+    }
 
     isSendingRef.current = true;
     // Only the example is recognised, because the AI sorts the question when it replies.
     const isBestMoveRequest = message === EXAMPLE_QUESTIONS.bestMove.question;
     setSendingState({ name: "sending", isBestMoveRequest });
+    setConfirmationState({ name: "waiting" });
     void save((storage) => storage.saveDraft({ text: draft, wasSent: true }));
 
     const chat = currentChat ?? createChat();
-    const result = await sendMessage({
-      type: "message",
-      message,
-      context: selectContext(chat.messages),
-      needsTitle: chat.title === undefined,
-    });
-    if ("error" in result) {
-      isSendingRef.current = false;
-      setSendingState({ name: "failed", error: result.error });
+    const error = await exchange(chat, { question: message, isConfirmation: false }, () =>
+      sendMessage({
+        type: "message",
+        message,
+        context: selectContext(chat.messages),
+        needsTitle: chat.title === undefined,
+      }),
+    );
+    isSendingRef.current = false;
+    if (error) {
+      setSendingState({ name: "failed", error });
       void save((storage) => storage.saveDraft({ text: draft, wasSent: false }));
       return;
     }
-
-    const { reply } = result;
-    const savedChat = await save((storage) => storage.saveExchange(chat, message, reply));
-    const updatedChat = savedChat ?? addExchange(chat, message, reply);
-    isSendingRef.current = false;
-    setChats((shownChats) => [updatedChat, ...shownChats.filter(({ id }) => id !== chat.id)]);
-    setOpenChatId((openId) => openId ?? chat.id); // Someone reading a past chat stays there.
-    setNewestAnswer({ chatId: chat.id, reply });
-    setNow(new Date());
     setDraft("");
     setSendingState({ name: "ready" });
+  };
+
+  /** P5: with the button, or with "yes" typed in the message box. */
+  const confirmPosition = async (typedMessage?: string) => {
+    const position = currentChat && findOpenPosition(currentChat.messages)?.position;
+    if (!position || isSendingRef.current) return;
+
+    isSendingRef.current = true;
+    setSendingState({ name: "sending", isBestMoveRequest: true });
+    setConfirmationState({ name: "confirming" });
+    const error = await exchange(
+      currentChat,
+      { question: typedMessage, isConfirmation: true },
+      () => findBestMove(engine, position, currentChat.title === undefined),
+    );
+    isSendingRef.current = false;
+    setSendingState({ name: "ready" });
+    setConfirmationState(error ? { name: "failed", error } : { name: "waiting" });
+    if (!error && typedMessage !== undefined) setDraft("");
   };
 
   const startNewChat = () => {
@@ -77,12 +145,15 @@ export function useChats(saved: SavedChats) {
       setChats(chats.map((chat) => (chat === currentChat ? { ...chat, isReadOnly: true } : chat)));
       void save((storage) => storage.makeReadOnly(currentChat.id));
     }
+    setConfirmationState({ name: "waiting" });
     setOpenChatId(undefined);
     setNow(new Date());
   };
 
   const openChat = (chatId: string) => {
     setOpenChatId(chatId);
+    // Otherwise the card would show its old error, and take focus, each time the chat opens.
+    setConfirmationState((state) => (state.name === "failed" ? { name: "waiting" } : state));
     setNewestAnswer(undefined); // Opening a chat must not announce its answer again.
     setNow(new Date());
   };
@@ -94,14 +165,32 @@ export function useChats(saved: SavedChats) {
     now,
     draft,
     sendingState,
+    confirmationState,
+    usedWordCount: findUsedWordCount(usage, now),
     /** Set while the chat that has just been answered is open. */
     answerToAnnounce: newestAnswer?.chatId === openChatId ? newestAnswer?.reply : undefined,
     canSave,
     changeDraft,
     send,
+    confirmPosition,
     startNewChat,
     openChat,
   };
+}
+
+/** M1, M6: the engine chooses the move, and the AI only explains it. */
+async function findBestMove(
+  engine: ChessEngine,
+  position: Position,
+  needsTitle: boolean,
+): Promise<SendResult> {
+  let move: string;
+  try {
+    move = await engine.chooseMove(toFen(position), AbortSignal.timeout(REPLY_TIMEOUT_MS));
+  } catch {
+    return { error: { code: "noBestMove" } };
+  }
+  return sendMessage({ type: "explainMove", position, move, needsTitle });
 }
 
 /** Stops saving after the first failure, so that a saved chat never has a gap in it. */

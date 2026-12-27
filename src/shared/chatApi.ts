@@ -27,7 +27,7 @@ export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
 const source = z.strictObject({
   title: z.string().min(1),
-  url: z.url({ protocol: /^https?$/ }),
+  url: z.string().min(1), // The screen makes it a link only if it is a web address.
   publishedOn: z.iso.date().nullable(),
   mayBeOutOfDate: z.boolean(), // R6
 });
@@ -39,6 +39,8 @@ const article = z.strictObject({
 });
 
 const text = z.string().min(1);
+/** What is known so far, in words. The browser adds it, and sends it with the next message. */
+const positionSoFar = z.string().optional();
 const title = z.string().min(1).optional(); // H4
 
 export const chatReplySchema = z.discriminatedUnion("type", [
@@ -52,9 +54,17 @@ export const chatReplySchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("ruleNotFound"), text, title }),
   z.strictObject({ type: z.literal("otherTopic"), text, title }),
-  z.strictObject({ type: z.literal("missingDetails"), text }),
-  z.strictObject({ type: z.literal("impossiblePosition"), text }),
-  z.strictObject({ type: z.literal("positionToConfirm"), text, position: positionSchema }),
+  z.strictObject({ type: z.literal("missingDetails"), text, positionSoFar }),
+  z.strictObject({ type: z.literal("impossiblePosition"), text, positionSoFar }),
+  z.strictObject({ type: z.literal("gameOver"), text, positionSoFar }), // Made by the browser (M4)
+  z.strictObject({
+    type: z.literal("positionToConfirm"),
+    text,
+    position: positionSchema,
+    /** False when the user has not said, so the browser asks if it matters (M2, M3). */
+    isCastlingKnown: z.boolean(),
+    isEnPassantKnown: z.boolean(),
+  }),
   z.strictObject({ type: z.literal("bestMove"), text, move: moveSchema, title }),
 ]);
 export type ChatReply = z.infer<typeof chatReplySchema>;

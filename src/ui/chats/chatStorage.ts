@@ -1,11 +1,12 @@
 import { type DBSchema, openDB } from "idb";
-import type { ChatReply } from "@/shared/chatApi";
-import { addExchange, type Chat } from "./chat";
+import { addExchange, type Chat, type Exchange } from "./chat";
+import { addToUsage, NO_USAGE, type Usage } from "./usage";
 
 const DATABASE_NAME = "chessmate";
 /** Raise this, and convert the saved chats, whenever the form of `Chat` changes. */
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const DRAFT_KEY = "draft";
+const USAGE_KEY = "usage";
 
 /** The unsent text in the message box. */
 export interface Draft {
@@ -17,6 +18,7 @@ export interface Draft {
 interface ChatDatabase extends DBSchema {
   chats: { key: string; value: Chat };
   drafts: { key: string; value: Draft };
+  usage: { key: string; value: Usage };
 }
 
 export type ChatStorage = Awaited<ReturnType<typeof openChatStorage>>;
@@ -27,9 +29,12 @@ export type ChatStorage = Awaited<ReturnType<typeof openChatStorage>>;
  */
 export async function openChatStorage() {
   const database = await openDB<ChatDatabase>(DATABASE_NAME, DATABASE_VERSION, {
-    upgrade(newDatabase) {
-      newDatabase.createObjectStore("chats", { keyPath: "id" });
-      newDatabase.createObjectStore("drafts");
+    upgrade(newDatabase, oldVersion) {
+      if (oldVersion < 1) {
+        newDatabase.createObjectStore("chats", { keyPath: "id" });
+        newDatabase.createObjectStore("drafts");
+      }
+      if (oldVersion < 2) newDatabase.createObjectStore("usage");
     },
     /** Without this, an old open tab would leave a new tab blank when the version goes up. */
     blocking(_currentVersion, _blockedVersion, event) {
@@ -50,9 +55,14 @@ export async function openChatStorage() {
       await database.put("drafts", draft, DRAFT_KEY);
     },
 
-    /** Gives the chat as saved, which can include messages from another tab. */
-    async saveExchange(chat: Chat, question: string, reply: ChatReply): Promise<Chat> {
-      const transaction = database.transaction(["chats", "drafts"], "readwrite");
+    /** Read it before each message, because another tab may have used words since. */
+    async loadUsage(): Promise<Usage> {
+      return (await database.get("usage", USAGE_KEY)) ?? NO_USAGE;
+    },
+
+    /** Gives the chat and usage as saved, which can include messages from another tab. */
+    async saveExchange(chat: Chat, exchange: Exchange): Promise<{ chat: Chat; usage: Usage }> {
+      const transaction = database.transaction(["chats", "drafts", "usage"], "readwrite");
       const chats = transaction.objectStore("chats");
       const drafts = transaction.objectStore("drafts");
 
@@ -62,13 +72,17 @@ export async function openChatStorage() {
           if (!otherChat.isReadOnly) await chats.put({ ...otherChat, isReadOnly: true });
         }
       }
-      const updatedChat = addExchange(savedChat ?? chat, question, reply);
+      const updatedChat = addExchange(savedChat ?? chat, exchange);
       await chats.put(updatedChat);
 
       const draft = await drafts.get(DRAFT_KEY);
-      if (draft?.text.trim() === question) await drafts.delete(DRAFT_KEY);
+      if (draft?.text.trim() === exchange.question) await drafts.delete(DRAFT_KEY);
+
+      const usages = transaction.objectStore("usage");
+      const usage = addToUsage((await usages.get(USAGE_KEY)) ?? NO_USAGE, exchange);
+      await usages.put(usage, USAGE_KEY);
       await transaction.done;
-      return updatedChat;
+      return { chat: updatedChat, usage };
     },
 
     async makeReadOnly(chatId: string): Promise<void> {
@@ -85,15 +99,20 @@ export interface SavedChats {
   storage?: ChatStorage;
   chats: Chat[];
   draft?: Draft;
+  usage: Usage;
 }
 
 /** Never fails: without storage, the user can still chat. */
 export async function loadSavedChats(): Promise<SavedChats> {
   try {
     const storage = await openChatStorage();
-    const [chats, draft] = await Promise.all([storage.loadChats(), storage.loadDraft()]);
-    return { storage, chats, draft };
+    const [chats, draft, usage] = await Promise.all([
+      storage.loadChats(),
+      storage.loadDraft(),
+      storage.loadUsage(),
+    ]);
+    return { storage, chats, draft, usage };
   } catch {
-    return { chats: [] };
+    return { chats: [], usage: NO_USAGE };
   }
 }

@@ -4,7 +4,7 @@ import { createTestEngine } from "@/chess/testEngine";
 import { createTestSearch } from "./testServices";
 
 describe.each([
-  ["search", (scenario?: "fails" | "timesOut") => createTestSearch(scenario).findSources],
+  ["search", (scenario?: "fails" | "timesOut") => createTestSearch(scenario).findPages],
   ["engine", (scenario?: "fails" | "timesOut") => createTestEngine(scenario).chooseMove],
 ])("the test %s", (_name, create) => {
   const never = new AbortController().signal;

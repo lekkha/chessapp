@@ -22,17 +22,18 @@
 
 ## The 20 test questions in the app (SCRUM-27)
 
-The latest answers are in [twenty-answers.md](twenty-answers.md). They were asked on 27 December 2026, after the instructions were changed to keep answers short and close to our rules. Claude read them, so someone who knows chess still needs to check them.
+The latest answers are in [twenty-answers.md](twenty-answers.md). Claude read them, so someone who knows chess still needs to check them.
 
-| Run on 27 December 2026     | Answered | Within 5 s | Slowest | Average length |
-| --------------------------- | -------- | ---------- | ------- | -------------- |
-| Just before the change      | 20       | 16         | 9.1 s   | 61 words       |
-| With the final instructions | 20       | 17         | 8.0 s   | 44 words       |
+| Run on 27 December 2026         | Answered | Within 5 s | Slowest | Average length |
+| ------------------------------- | -------- | ---------- | ------- | -------------- |
+| Before the shorter instructions | 20       | 16         | 9.1 s   | 61 words       |
+| With the shorter instructions   | 20       | 17         | 8.0 s   | 44 words       |
+| End of Sprint 4                 | 20       | 19         | 6.6 s   | 47 words       |
 
-- **Accuracy:** before, one answer said the same position must come "five times in a row", and gave the wrong moment to claim a draw. Others added reasons that are not in our rules. Claude found no misleading answer in the final run.
-- **Small gaps left:** the castling answer does not say that a piece in between, or landing on an attacked square, also stops castling. One answer wrote an Article number in its text, although the instructions forbid it.
-- **Speed:** the target is 80% (16 of 20) within 5 seconds. Five earlier runs met it only once, so it still depends on how busy Google is.
-- **Failures:** two questions got no answer in one earlier run, before the 3-second rule.
+- **Accuracy rules go last:** when Sprint 4 added more instructions, answers again mixed up "you may claim a draw" and "the game is a draw". Moving the accuracy rules to the end, after the chess rules, fixed it.
+- **Small faults left:** the knight answer says it is the "only" piece that can jump. Two answers write an Article number in the text, and one is longer than 90 words, although the instructions forbid both.
+- **Speed:** the target is 80% (16 of 20) within 5 seconds. It depends on how busy Google is.
+- **Web search (SCRUM-28):** a question with a made-up name and email sent only "history of chess queen piece strength" to Tavily. The AI ignored orders hidden in a test web page.
 
 ## Use this in later tickets
 

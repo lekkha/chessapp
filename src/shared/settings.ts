@@ -15,6 +15,12 @@ export const AI_MODELS = ["gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-3
 /** A busy model can take over 10 seconds, so after this long the next one starts beside it. */
 export const AI_MODEL_HEAD_START_MS = 3_000;
 
+/** R7: after this long, a web answer is given up, so "rule not found" arrives before the time limit. */
+export const WEB_ANSWER_DEADLINE_MS = 26_000;
+export const WEB_PAGE_LIMIT = 5;
+export const WEB_PAGE_CHARACTER_LIMIT = 1_500;
+export const SEARCH_TOPIC_CHARACTER_LIMIT = 100;
+
 export const TITLE_CHARACTER_LIMIT = 60;
 
 /** Words are split at spaces, so a "word" can be any length. This stops huge requests. */

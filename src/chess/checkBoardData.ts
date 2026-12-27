@@ -1,5 +1,6 @@
 import { type BoardData, boardDataSchema, type Piece, type Position } from "@/shared/boardData";
 import { createRulesBoard, type RulesBoard } from "./rulesLibrary";
+import { findPossibleCastling } from "./specialMoves";
 
 export type BoardCheck =
   { isValid: true; board: BoardData } | { isValid: false; /** For developers */ reason: string };
@@ -18,7 +19,7 @@ export function checkBoardData(data: unknown): BoardCheck {
 
 /**
  * Finds data that contradicts itself. chess.js does not notice these when a position is partial.
- * SCRUM-29 adds the checks for a full position, such as two white kings.
+ * reviewPosition.ts checks a full position, such as one with two white kings.
  */
 function findPositionFault(position: Position): string | null {
   const squares = position.pieces.map(({ square }) => square);
@@ -29,14 +30,10 @@ function findPositionFault(position: Position): string | null {
     const piece = findPiece(position, square);
     return piece?.colour === colour && piece.type === type;
   };
-  for (const right of position.castlingRights) {
-    const colour = right.startsWith("white") ? "white" : "black";
-    const rank = colour === "white" ? "1" : "8";
-    const rookFile = right.endsWith("Kingside") ? "h" : "a";
-    if (!has(colour, "king", `e${rank}`) || !has(colour, "rook", rookFile + rank)) {
-      return `${right}: the king or rook is not on its first square`;
-    }
-  }
+  const possibleCastling = findPossibleCastling(position);
+  const wrongRight = position.castlingRights.find((right) => !possibleCastling.includes(right));
+  if (wrongRight) return `${wrongRight}: the king or rook is not on its first square`;
+
   if (position.enPassantSquare) {
     const [file, rank] = position.enPassantSquare;
     const isPassedByBlack = rank === "6" && has("black", "pawn", `${file}5`);

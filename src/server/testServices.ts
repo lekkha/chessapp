@@ -48,10 +48,13 @@ In this example, White castles on the king’s side: the king goes to g1 and the
     type: "impossiblePosition",
     text: "You’ve placed two white kings. Which square is White’s king on?",
   },
+  gameOver: { type: "gameOver", text: "It’s checkmate, so White wins." },
   positionToConfirm: {
     type: "positionToConfirm",
     text: "Is this your position?",
     position: BEST_MOVE_BOARD.position,
+    isCastlingKnown: false,
+    isEnPassantKnown: false,
   },
   bestMove: {
     type: "bestMove",
@@ -99,10 +102,10 @@ export function createTestSearch(
   scenario: "finds" | "fails" | "timesOut" = "finds",
 ): SearchService {
   return {
-    async findSources(_topic, signal) {
+    async findPages(_topic, signal) {
       if (scenario === "fails") throw new Error("Test failure");
       if (scenario === "timesOut") return waitForAbort(signal);
-      return [oldSource];
+      return [{ source: oldSource, content: "White moving first began as a custom." }];
     },
   };
 }

@@ -1,10 +1,14 @@
+import { describePosition } from "@/chess/describePosition";
+import type { Position } from "@/shared/boardData";
 import type { ChatReply, ChatRequest } from "@/shared/chatApi";
 import { countWords } from "@/shared/countWords";
 import { CONTEXT_MESSAGE_LIMIT, CONTEXT_WORD_LIMIT } from "@/shared/settings";
 import { WORDING } from "@/shared/wording";
 import type { ChatSummary } from "./chatSummary";
 
-export type ChatMessage = { author: "user"; text: string } | { author: "coach"; reply: ChatReply };
+export type ChatMessage =
+  | { author: "user"; text: string }
+  | { author: "coach"; reply: ChatReply; /** For a position (P5) */ isConfirmed?: boolean };
 
 /** Saved in the browser in this form. */
 export interface Chat {
@@ -21,12 +25,24 @@ export function createChat(): Chat {
   return { id: crypto.randomUUID(), lastUsedAt: new Date(), isReadOnly: false, messages: [] };
 }
 
-export function addExchange(chat: Chat, question: string, reply: ChatReply): Chat {
-  const messages: ChatMessage[] = [
-    ...chat.messages,
-    { author: "user", text: question },
-    { author: "coach", reply },
-  ];
+/** A message and its reply. They are always saved together. */
+export interface Exchange {
+  /** Missing when the user confirmed a position with the button. */
+  question?: string;
+  reply: ChatReply;
+  sentAt: Date;
+  /** The user confirmed the newest position. */
+  isConfirmation: boolean;
+}
+
+export function addExchange(chat: Chat, exchange: Exchange): Chat {
+  const { question, reply, isConfirmation } = exchange;
+  const confirmedIndex = isConfirmation ? findOpenPosition(chat.messages)?.index : undefined;
+  const messages: ChatMessage[] = chat.messages.map((message, index) =>
+    index === confirmedIndex ? { ...message, isConfirmed: true } : message,
+  );
+  if (question !== undefined) messages.push({ author: "user", text: question });
+  messages.push({ author: "coach", reply });
   return {
     ...chat,
     title: chat.title ?? chooseTitle(messages, reply),
@@ -35,7 +51,47 @@ export function addExchange(chat: Chat, question: string, reply: ChatReply): Cha
   };
 }
 
-/** H4: replies without a title field are not answers yet, so the chat stays "New chat". */
+interface OpenPosition {
+  /** Its place in the chat. */
+  index: number;
+  position: Position;
+}
+
+/**
+ * Finds the position that the user can still confirm. A later reply about a position replaces it,
+ * but a rules question in between does not.
+ */
+export function findOpenPosition(messages: ChatMessage[]): OpenPosition | undefined {
+  const index = messages.findLastIndex(
+    (message) => message.author === "coach" && isAboutPosition(message.reply),
+  );
+  const message = messages[index];
+  if (message?.author !== "coach" || message.isConfirmed) return undefined;
+  if (message.reply.type !== "positionToConfirm") return undefined;
+  return { index, position: message.reply.position };
+}
+
+function isAboutPosition({ type }: ChatReply): boolean {
+  switch (type) {
+    case "positionToConfirm":
+    case "missingDetails":
+    case "impossiblePosition":
+    case "gameOver":
+    case "bestMove":
+      return true;
+    default:
+      return false;
+  }
+}
+
+const YES = /^(yes|yep|yeah|y|correct|(yes,? )?(please|that[’']?s (right|correct)))[.!]*$/i;
+
+/** P5: typing "yes" confirms a position, but only when the coach has just asked. */
+export function isTypedConfirmation(messages: ChatMessage[], message: string): boolean {
+  return YES.test(message) && findOpenPosition(messages)?.index === messages.length - 1;
+}
+
+/** H4: replies that ask for more about a position do not name the chat, so it stays "New chat". */
 function chooseTitle(messages: ChatMessage[], reply: ChatReply): string | undefined {
   switch (reply.type) {
     case "missingDetails":
@@ -45,7 +101,8 @@ function chooseTitle(messages: ChatMessage[], reply: ChatReply): string | undefi
     default: {
       const [firstMessage] = messages;
       const firstQuestion = firstMessage?.author === "user" ? firstMessage.text : "";
-      return reply.title ?? shortenToOpeningWords(firstQuestion);
+      const title = "title" in reply ? reply.title : undefined;
+      return title ?? shortenToOpeningWords(firstQuestion);
     }
   }
 }
@@ -62,26 +119,39 @@ function shortenToOpeningWords(text: string): string {
 
 type Context = Extract<ChatRequest, { type: "message" }>["context"];
 
-/** Chooses the newest messages that fit the limits, oldest first. */
+/**
+ * Chooses the newest messages that fit the limits, oldest first. The newest position always comes
+ * along, because the user can still correct it after other questions.
+ */
 export function selectContext(messages: ChatMessage[]): Context {
-  const context: Context = [];
+  const positionIndex = messages.findLastIndex(
+    (message) => message.author === "coach" && isAboutPosition(message.reply),
+  );
+  const newestFirst = messages.map((_message, index) => index).reverse();
+  const chosen = new Map<number, Context[number]>();
   let wordCount = 0;
-  for (const message of messages.slice(-CONTEXT_MESSAGE_LIMIT).reverse()) {
-    const text = message.author === "user" ? message.text : message.reply.text;
+  for (const index of new Set([positionIndex, ...newestFirst])) {
+    const message = messages[index];
+    if (!message) continue; // There is no position.
+    const text = message.author === "user" ? message.text : describeForAi(message.reply);
     wordCount += countWords(text);
-    if (wordCount > CONTEXT_WORD_LIMIT) break;
-    context.unshift({ author: message.author, text });
+    if (chosen.size === CONTEXT_MESSAGE_LIMIT || wordCount > CONTEXT_WORD_LIMIT) break;
+    chosen.set(index, { author: message.author, text });
   }
-  return context;
+  return [...chosen].sort(([a], [b]) => a - b).map(([, message]) => message);
+}
+
+/** Later corrections build on the position, so the AI needs it in words. */
+function describeForAi(reply: ChatReply): string {
+  if (reply.type === "positionToConfirm") {
+    return `Is this your position? ${describePosition(reply.position)}`;
+  }
+  if ("positionSoFar" in reply && reply.positionSoFar) {
+    return `The position so far: ${reply.positionSoFar} ${reply.text}`;
+  }
+  return reply.text;
 }
 
 export function summariseChat({ id, title, lastUsedAt }: Chat): ChatSummary {
   return { id, title: title ?? WORDING.newChatTitle, lastUsedAt };
-}
-
-/** L1: only the user's words count. */
-export function countUserWords(chats: Chat[]): number {
-  return chats
-    .flatMap(({ messages }) => messages)
-    .reduce((sum, message) => sum + (message.author === "user" ? countWords(message.text) : 0), 0);
 }

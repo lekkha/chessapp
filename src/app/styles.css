@@ -272,6 +272,85 @@ a {
 .article-tag .icon {
   color: var(--royal-violet);
 }
+
+/* Position check: the buttons sit under the text, beside the board */
+.position-check {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(21rem, 33.4vw, 30rem);
+  grid-template-rows: auto 1fr;
+  gap: var(--space-4) 3rem;
+  align-items: start;
+}
+.position-check .board-example {
+  grid-area: 1 / 2 / span 2;
+}
+.position-check .heading + p {
+  margin-top: var(--space-2);
+}
+.position-actions .actions {
+  justify-content: flex-start;
+}
+.position-actions .alert {
+  margin: 0 0 var(--space-3);
+}
+.position-confirmed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 0.625rem;
+  padding: 0.625rem var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  font-size: var(--text-control);
+}
+.position-confirmed .icon {
+  color: var(--royal-violet);
+}
+
+/* Web sources */
+.web-sources {
+  margin-top: var(--space-6);
+}
+.web-sources h2,
+.source h3 {
+  font: 600 var(--text-body) / 1.5 var(--body);
+}
+.web-sources ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  margin-top: var(--space-3);
+}
+.source {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.source-body {
+  padding: var(--space-4);
+}
+.source a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  font-size: var(--text-control);
+  text-underline-offset: 3px;
+}
+.source-warning {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--electric-lilac);
+  font-size: var(--text-control);
+}
+.source-warning strong {
+  display: block;
+}
 .not-saved-notice {
   display: flex;
   gap: var(--space-3);
@@ -581,8 +660,12 @@ dialog.card p {
 
 /* D6: below 1200px the board moves under the text */
 @media (max-width: 74.99em) {
-  .answer-with-board {
+  .answer-with-board,
+  .position-check {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .position-check .board-example {
+    grid-area: auto;
   }
 }
 

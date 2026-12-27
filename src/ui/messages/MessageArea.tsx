@@ -37,6 +37,7 @@ export function MessageArea({
 interface MessageFormProps {
   state: MessageFormState;
   draft: string;
+  placeholder?: string;
   usedWordCount: number;
   onChangeDraft: (draft: string) => void;
   onSend: () => void;
@@ -46,6 +47,7 @@ interface MessageFormProps {
 function MessageForm({
   state,
   draft,
+  placeholder = WORDING.questionPlaceholder,
   usedWordCount,
   onChangeDraft,
   onSend,
@@ -87,7 +89,7 @@ function MessageForm({
           ref={textBoxRef}
           id={`${id}-question`}
           rows={1}
-          placeholder={WORDING.questionPlaceholder}
+          placeholder={placeholder}
           value={draft}
           readOnly={isSending}
           aria-invalid={isDraftInvalid}

@@ -10,7 +10,7 @@ import {
 import { formatDateAndTime } from "@/shared/formatDate";
 import { WORDING } from "@/shared/wording";
 import { Board } from "@/ui/board/Board";
-import type { ChatReply } from "@/shared/chatApi";
+import type { ChatReply, Source } from "@/shared/chatApi";
 import { RULES_EDITION } from "@/shared/rulesEdition";
 import { ChatHeader } from "@/ui/chats/ChatHeader";
 import { ChatList } from "@/ui/chats/ChatList";
@@ -18,7 +18,9 @@ import { SAMPLE_CURRENT_CHAT, SAMPLE_NOW, SAMPLE_PAST_CHATS } from "@/ui/chats/s
 import { NotSavedNotice } from "@/ui/chats/NotSavedNotice";
 import { CoachMessage } from "@/ui/messages/CoachMessage";
 import { MessageArea, type MessageAreaState } from "@/ui/messages/MessageArea";
+import { type ConfirmationState, PositionCheck } from "@/ui/messages/PositionCheck";
 import type { MessageError } from "@/ui/messages/sendMessage";
+import { WebSources } from "@/ui/messages/WebSources";
 import { Button, IconButton } from "@/ui/shared/Button";
 import { Icon, ICON_NAMES } from "@/ui/shared/Icon";
 import { CoachLabel, Logo } from "@/ui/shared/Logo";
@@ -57,6 +59,25 @@ const REPLIES: ChatReply[] = [
   },
   { type: "ruleNotFound", text: "I don’t want to guess." },
   { type: "otherTopic", text: "I can only help with chess rules and moves." },
+  { type: "missingDetails", text: "Is the queen white or black? Whose turn is it?" },
+  { type: "impossiblePosition", text: "You’ve placed two white kings, on e1 and g1." },
+  { type: "gameOver", text: "It’s checkmate, so White wins." },
+];
+
+const EXAMPLE_SOURCES: Source[] = [
+  ["Why White moves first", "white-moves-first", "2024-05-14", false],
+  ["A short history of chess rules", "chess-history", "2019-03-12", true],
+  ["Chess openings and customs", "chess-customs", null, true],
+].map(([title, page, publishedOn, mayBeOutOfDate]) => ({
+  title,
+  url: `https://example.org/${page}`,
+  publishedOn,
+  mayBeOutOfDate,
+})) as Source[];
+
+const CONFIRMATION_STATES: ConfirmationState[] = [
+  { name: "waiting" },
+  { name: "failed", error: { code: "noBestMove" } },
 ];
 
 const ignore = () => {};
@@ -159,6 +180,18 @@ export function ComponentPage() {
         {REPLIES.map((reply) => (
           <CoachMessage key={reply.type} reply={reply} />
         ))}
+        <WebSources sources={EXAMPLE_SOURCES} />
+      </Section>
+      <Section title="Position check">
+        {CONFIRMATION_STATES.map((state) => (
+          <PositionCheck
+            key={state.name}
+            position={BEST_MOVE_BOARD.position}
+            isConfirmed={false}
+            actions={{ state, isBusy: false, onConfirm: ignore, onChange: ignore }}
+          />
+        ))}
+        <PositionCheck position={BEST_MOVE_BOARD.position} isConfirmed />
       </Section>
       <Section title="Notices">
         <NotSavedNotice />

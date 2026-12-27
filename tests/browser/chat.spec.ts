@@ -64,7 +64,7 @@ test("whole boards and their coordinates fit at 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/components");
   const boards = page.locator(".board");
-  await expect(boards).toHaveCount(5); // Four examples, and one inside an answer
+  await expect(boards).toHaveCount(7); // Four examples, one in an answer and two in position checks
   for (const board of await boards.all()) {
     for (const part of await board.locator("> *").all()) {
       const { x, width } = (await part.boundingBox())!;
@@ -87,6 +87,57 @@ test("the board is beside the text from 1200 px, and under it below that", async
   await page.setViewportSize({ width: 1199, height: 900 });
   [textBox, boardBox] = await boxes();
   expect(boardBox.y).toBeGreaterThanOrEqual(textBox.y + textBox.height);
+});
+
+test("a position check shows its text, board and buttons in the right places", async ({ page }) => {
+  await page.setExtraHTTPHeaders({ "x-test-scenario": "positionToConfirm" });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto("/");
+  await ask(page, "What is my best move?");
+  const card = page.locator(".position-check");
+  const confirm = card.getByRole("button", { name: "Find my best move" });
+  const boxes = async () => {
+    const parts = [card.locator(".answer-text"), card.locator(".board-example"), confirm];
+    return Promise.all(parts.map(async (part) => (await part.boundingBox())!));
+  };
+
+  let [text, board, button] = await boxes();
+  expect(board!.x).toBeGreaterThanOrEqual(text!.x + text!.width);
+  expect(button!.y).toBeLessThan(board!.y + board!.height);
+  for (const width of [1199, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    [text, board, button] = await boxes();
+    expect(board!.y).toBeGreaterThanOrEqual(text!.y + text!.height);
+    expect(button!.y).toBeGreaterThanOrEqual(board!.y + board!.height);
+    expect(board!.x + board!.width).toBeLessThanOrEqual(width);
+  }
+
+  await confirm.click(); // SCRUM-30 adds the engine, so this fails for now.
+  await expect(card.getByRole("alert")).toContainText("Best-move advice isn’t available");
+  await expect(confirm).toBeFocused();
+});
+
+test("a long source link wraps at 320 px", async ({ page }) => {
+  const source = {
+    title: "Chess history",
+    url: `https://example.org/${"very-long-page-name".repeat(12)}`,
+    publishedOn: null,
+    mayBeOutOfDate: true,
+  };
+  const reply = { type: "rulesAnswer", text: "A custom.", sources: [source] };
+  await page.route("/api/chat", (route) => route.fulfill({ json: reply }));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/");
+  await ask(page, "Why does White go first?");
+  await expect(page.getByText("This source may be out of date.")).toBeVisible();
+  const overflowPx = await page.evaluate(() => {
+    const conversation = document.querySelector("main")!;
+    return Math.max(
+      document.documentElement.scrollWidth - window.innerWidth,
+      conversation.scrollWidth - conversation.clientWidth,
+    );
+  });
+  expect(overflowPx).toBeLessThanOrEqual(0);
 });
 
 test("a new answer scrolls into view and leaves focus in the box", async ({ page }) => {

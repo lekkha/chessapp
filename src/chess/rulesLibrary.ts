@@ -1,5 +1,5 @@
 import { Chess, type Square } from "chess.js";
-import { CASTLING_RIGHTS, type Position } from "@/shared/boardData";
+import { CASTLING_RIGHTS, type Piece, type Position } from "@/shared/boardData";
 
 /** The only file that uses the chess rules library (chess.js). */
 
@@ -42,6 +42,9 @@ export interface RulesBoard {
   /** Gives null, and changes nothing, if the move is illegal. */
   play(move: string): PlayedMove | null;
   isAttackedFrom(from: string, target: string): boolean;
+  isInCheck(colour: Piece["colour"]): boolean;
+  /** Says how the game has already ended, if it has. */
+  findEnding(): "checkmate" | "stalemate" | "noCheckmatePossible" | null;
   /** Gives null unless the side to move is checkmated. */
   findCheckmatedKing(): string | null;
 }
@@ -68,6 +71,16 @@ export function createRulesBoard(position: Position): RulesBoard {
     isAttackedFrom(from, target) {
       const colour = game.get(from as Square)?.color;
       return game.attackers(target as Square, colour).includes(from as Square) && !!colour;
+    },
+    isInCheck(colour) {
+      const [own, opponent] = colour === "white" ? (["w", "b"] as const) : (["b", "w"] as const);
+      const kingSquare = game.findPiece({ type: "k", color: own })[0];
+      return kingSquare !== undefined && game.isAttacked(kingSquare, opponent);
+    },
+    findEnding() {
+      if (game.isCheckmate()) return "checkmate";
+      if (game.isStalemate()) return "stalemate";
+      return game.isInsufficientMaterial() ? "noCheckmatePossible" : null;
     },
     findCheckmatedKing() {
       if (!game.isCheckmate()) return null;

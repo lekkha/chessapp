@@ -135,17 +135,4 @@ describe("handleChatRequest", () => {
     const { status, body } = await send(validRequest, ai);
     expect([status, body.error.code]).toEqual([429, "tooManyMessages"]);
   });
-
-  it("refuses a source link that is not a web address", async () => {
-    const source = {
-      title: "Bad",
-      url: "javascript:alert(1)",
-      publishedOn: null,
-      mayBeOutOfDate: true,
-    };
-    const ai: AiService = {
-      reply: async () => ({ type: "rulesAnswer", text: "Hi", sources: [source] }),
-    };
-    expect((await send(validRequest, ai)).status).toBe(500);
-  });
 });

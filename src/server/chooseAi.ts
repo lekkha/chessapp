@@ -1,5 +1,6 @@
 import { createGeminiAi } from "./geminiAi";
 import type { AiService } from "./services";
+import { createTavilySearch } from "./tavilySearch";
 import { createTestAi, isTestScenario } from "./testServices";
 
 /**
@@ -8,11 +9,19 @@ import { createTestAi, isTestScenario } from "./testServices";
  * the live site.
  */
 export function chooseAi(requestedScenario: string | null): AiService {
-  const { GEMINI_API_KEY: apiKey, TEST_SCENARIOS, NODE_ENV } = process.env;
+  const {
+    GEMINI_API_KEY: apiKey,
+    TAVILY_API_KEY: searchKey,
+    TEST_SCENARIOS,
+    NODE_ENV,
+  } = process.env;
   if (TEST_SCENARIOS === "on") {
     return createTestAi(isTestScenario(requestedScenario) ? requestedScenario : undefined);
   }
-  if (apiKey) return createGeminiAi({ apiKey });
+  if (apiKey) {
+    const search = searchKey ? createTavilySearch(searchKey) : undefined;
+    return createGeminiAi({ apiKey, search });
+  }
   if (NODE_ENV !== "production") return createTestAi();
   return {
     reply: async () => {

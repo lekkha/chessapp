@@ -1,7 +1,7 @@
 import { countWords } from "@/shared/countWords";
 import { formatDateAndTime } from "@/shared/formatDate";
 import { formatNumber } from "@/shared/formatNumber";
-import { MESSAGE_WORD_LIMIT } from "@/shared/settings";
+import { MESSAGE_WORD_LIMIT, USAGE_WORD_LIMIT } from "@/shared/settings";
 import { WORDING } from "@/shared/wording";
 import type { MessageError } from "./sendMessage";
 
@@ -51,6 +51,20 @@ export function describeError({ code, tryAgainAt }: MessageError, draft: string)
           ? `Try again after ${formatDateAndTime(tryAgainAt)}.`
           : "Try again tomorrow.",
         canRetry: true,
+      };
+    case "noBestMove":
+      return {
+        title: "Best-move advice isn’t available right now",
+        advice: "I won’t guess a move for you. Try again, or ask me about a rule.",
+        canRetry: true,
+      };
+    case "paused":
+      return {
+        title: `You’ve reached your ${formatNumber(USAGE_WORD_LIMIT)}-word limit`,
+        advice: tryAgainAt
+          ? `You can send messages again on ${formatDateAndTime(tryAgainAt)}.`
+          : "You can send messages again tomorrow.",
+        canRetry: false,
       };
     case "countryNotServed":
       return { title: WORDING.notInCountry, advice: WORDING.notInCountryReason, canRetry: false };
