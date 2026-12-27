@@ -1,0 +1,38 @@
+# Chessmate
+
+A free web app that explains the rules of chess to beginners. It is a hobby project and is still being built.
+
+## Run it
+
+You need Node.js 26 or later.
+
+```
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. The page at `/components` shows every shared component.
+
+## Check it
+
+- `npm run check`: linter, formatting, types, circular imports and unit tests
+- `npm run test:browser`: builds the app and tests it in a browser. Run `npx playwright install chromium` once first.
+
+## Folders
+
+| Folder       | What it holds                                           |
+| ------------ | ------------------------------------------------------- |
+| `src/app`    | Pages, the server route and styles                      |
+| `src/ui`     | The interface. It never imports server code.            |
+| `src/chess`  | Chess logic that runs in the browser                    |
+| `src/server` | Code that runs only on the server                       |
+| `src/shared` | Limits, wording and formats used by both                |
+| `content`    | The chess rules in our own words, and test questions    |
+| `trials`     | Small tests of the AI, search and engine. Not app code. |
+| `designs`    | The approved designs                                    |
+
+## Licence
+
+Chessmate is free software under the [GNU General Public License v3](LICENSE).
+
+It uses [Stockfish.js 19.0.2](https://github.com/nmrugg/stockfish.js/tree/v19.0.2) by Nathan Rugg, a browser version of the [Stockfish](https://github.com/official-stockfish/Stockfish) chess engine. Both use the GPL v3.

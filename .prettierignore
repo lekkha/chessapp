@@ -1,0 +1,13 @@
+.next
+next-env.d.ts
+package-lock.json
+designs
+Chessmate designs.html
+*.docx
+chessmate-brand-guidelines.md
+Chessmate sprint and dependency map.html
+.claude
+test-results
+playwright-report
+LICENSE
+trials/ai-and-search/results.md

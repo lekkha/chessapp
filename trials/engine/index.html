@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-GB">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Engine trial</title>
+  <style>
+    body {
+      max-width: 40rem;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      font: 1rem/1.5 system-ui;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+  </style>
+  <h1>Engine trial</h1>
+  <pre id="result">Running…</pre>
+  <script type="module">
+    // Loads Stockfish, then asks for a move in each position.
+    const MOVE_TIME_MS = 1000;
+    const POSITIONS = {
+      "Mate in one": "6k1/5ppp/8/8/8/8/1r3PPP/4R1K1 w - - 0 1",
+      "Middle game": "r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P1B2/2PBPN2/PP1N1PPP/R2QK2R w KQ - 0 8",
+    };
+    const startedAt = performance.now();
+    const engine = new Worker("stockfish-19-lite-single.js");
+    const ask = (command, finalLineStart) =>
+      new Promise((resolve, reject) => {
+        const lines = [];
+        engine.onerror = () => reject(new Error("The engine could not load"));
+        engine.onmessage = ({ data }) => {
+          lines.push(String(data));
+          if (String(data).startsWith(finalLineStart)) resolve(lines);
+        };
+        engine.postMessage(command);
+      });
+    const result = { userAgent: navigator.userAgent, positions: {} };
+    try {
+      await ask("uci", "uciok");
+      result.loadMs = Math.round(performance.now() - startedAt);
+      for (const [name, position] of Object.entries(POSITIONS)) {
+        engine.postMessage(`position fen ${position}`);
+        const askedAt = performance.now();
+        const lines = await ask(`go movetime ${MOVE_TIME_MS}`, "bestmove");
+        const depths = lines.map((line) => Number(line.match(/ depth (\d+)/)?.[1] ?? 0));
+        result.positions[name] = {
+          move: lines.at(-1).split(" ")[1],
+          ms: Math.round(performance.now() - askedAt),
+          depth: Math.max(...depths),
+        };
+      }
+    } catch (error) {
+      result.error = error.message;
+    }
+    document.querySelector("#result").textContent = JSON.stringify(result, null, 2);
+    document.body.dataset.finished = "yes";
+  </script>
+</html>

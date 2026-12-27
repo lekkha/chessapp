@@ -1,0 +1,28 @@
+[
+  { "question": "How does castling work?", "articles": ["3.8.2", "3.8.2.1", "3.8.2.2"] },
+  { "question": "Can I castle if I'm in check?", "articles": ["3.8.2.2"] },
+  { "question": "What is en passant?", "articles": ["3.7.3.1", "3.7.3.2"] },
+  { "question": "How does the knight move?", "articles": ["3.6"] },
+  { "question": "Can a pawn move two squares?", "articles": ["3.7.2"] },
+  { "question": "How does a pawn capture?", "articles": ["3.7.3"] },
+  { "question": "Can I have two queens?", "articles": ["3.7.3.3", "3.7.3.4"] },
+  { "question": "Can a white queen on e2 move to h5?", "articles": ["3.4", "3.5"] },
+  {
+    "question": "What is the difference between check and checkmate?",
+    "articles": ["1.4.1", "3.9.1"]
+  },
+  { "question": "What can I do when I'm in check?", "articles": ["3.9.2"] },
+  { "question": "What is stalemate, and who wins?", "articles": ["5.2.1"] },
+  { "question": "When is a game a draw?", "articles": ["5.2.1", "5.2.2", "5.2.3", "9.2", "9.3"] },
+  {
+    "question": "What happens if the same position keeps repeating?",
+    "articles": ["9.2", "9.6.1"]
+  },
+  { "question": "What is the 50-move rule?", "articles": ["9.3", "9.6.2"] },
+  { "question": "If I touch a piece, do I have to move it?", "articles": ["4.3.1", "4.2.1"] },
+  { "question": "Can the king capture a piece?", "articles": ["3.1.1", "3.8.1", "3.9.2"] },
+  { "question": "Can a pinned piece still give check?", "articles": ["3.1.3", "3.9.1"] },
+  { "question": "What happens if I run out of time?", "articles": ["6.9"] },
+  { "question": "What happens if I make an illegal move?", "articles": ["7.5.1", "7.5.5"] },
+  { "question": "Why does White always go first?", "articles": ["1.2"], "needsWebSearch": true }
+]

@@ -1,0 +1,41 @@
+/* Brand values. Colours, type and radius come from the brand guidelines. */
+:root {
+  --royal-violet: #5928ce;
+  --violet-hover: #4620a7;
+  --violet-press: #381984;
+  --night-board: #211533;
+  --electric-lilac: #dbc3ff;
+  --soft-ivory: #f8f6fc;
+  --signal-rose: #ad2850;
+  --rose-surface: #fff0f4;
+  --border: #e7dfef;
+  --disabled-fill: #eae4f2;
+  --muted-text: #625572;
+  /* Approved on 27 December 2026. These two are not in the brand guidelines. */
+  --board-light: #f3edfc;
+  --board-dark: #b9a2e0;
+  --radius: 9px;
+  --board-size: 30rem; /* D6: 480px */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --text-small: 0.75rem;
+  --text-control: 0.875rem;
+  --text-body: 1rem;
+  --text-heading: 1.625rem;
+  --text-headline: 3rem;
+  --display: "Space Grotesk", system-ui, sans-serif;
+  --body: Inter, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* The headline is 34px on phones. */
+@media (max-width: 37.49em) {
+  :root {
+    --text-headline: 2.125rem;
+  }
+}
