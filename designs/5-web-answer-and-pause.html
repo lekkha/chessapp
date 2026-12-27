@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Why White moves first · Chessmate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
+  <link rel="stylesheet" href="chessmate.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="new" viewBox="0 0 24 24"><path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M18 3v6M15 6h6"/></symbol><symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol><symbol id="stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol><symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></symbol><symbol id="alert" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4M12 17v.1"/></symbol><symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.700 2.700L16 9.500"/></symbol><symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol><symbol id="link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol><symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.500 9.500h5v5h-5zM9 6V3M15 6V3M9 21v-3M15 21v-3M6 9H3M6 15H3M21 9h-3M21 15h-3"/></symbol><symbol id="mark" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#5928ce"/><g transform="translate(10 8)" fill="#fff"><path d="M34 74c0-14 14-20 16-32-5 5-10 8-16 9l-6 5c-4 1-8-3-8-7 5-10 9-16 14-22l1-11 9 6c18-1 32 12 32 32 0 8-1 14-2 20z"/><rect x="29" y="79" width="50" height="9" rx="3"/><circle cx="41" cy="34" r="3.500" fill="#5928ce"/></g></symbol></svg>
+<div class="app">
+  <aside class="sidebar" id="chats" aria-label="Chats">
+    <div class="sidebar-top"><div class="brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>Chessmate</div><button class="btn btn-icon narrow-only" type="button" data-close aria-label="Close chats"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+    <div class="new-chat"><button class="btn btn-secondary" type="button" disabled aria-describedby="new-reason">Start new chat</button><p id="new-reason" class="small muted">Available 28 December at 3:40 pm</p></div>
+    <section class="chat-group"><h2>Current chat</h2><a class="chat-row" href="#" aria-current="page">Why White moves first</a></section>
+    <section class="chat-group"><h2>Past chats</h2><ul>
+      <li><a class="chat-row " href="components.html#read-only">Checkmate with the rook<span class="meta"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg>Read only · Today</span></a></li>
+      <li><a class="chat-row " href="components.html#read-only">How castling works<span class="meta"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg>Read only · Today</span></a></li>
+      <li><a class="chat-row " href="components.html#read-only">Why stalemate is a draw<span class="meta"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg>Read only · Yesterday</span></a></li>
+      <li><a class="chat-row " href="components.html#read-only">What en passant means<span class="meta"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg>Read only · 21 Dec</span></a></li>
+      <li><a class="chat-row " href="components.html#read-only">How pawns promote<span class="meta"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg>Read only · 18 Dec</span></a></li>
+    </ul></section>
+    <div class="sidebar-foot small muted"><p>Chats are saved only in this browser. Clearing browser data deletes them.</p><a class="text-link" href="#privacy" data-preview="The full privacy notice still needs to be written.">Read the privacy notice</a></div>
+  </aside>
+  <div class="main">
+    <header class="header"><button class="btn btn-icon narrow-only" type="button" data-menu aria-label="Open chats" aria-expanded="false" aria-controls="chats"><svg class="icon" aria-hidden="true"><use href="#menu"/></svg></button><div class="column" style="display:flex"><h1>Why White moves first</h1></div></header>
+    <main class="conversation" tabindex="-1"><div class="column">
+      <p class="message message-user"><span class="sr-only">You said: </span>Why does White always go first?</p>
+      <p class="sent-at">3:40 pm</p>
+      <article class="message"><div class="coach-name"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>Chessmate</div>
+        <div class="prose reading">
+          <p>The Laws of Chess say White moves first, but they don’t say why. So I looked online.</p>
+          <p>It began as a custom. In the 1800s, either colour could start. Over time, clubs and tournaments settled on White so that everyone played the same way.</p>
+          <p>Going first is a small advantage, so players often swap colours between games.</p>
+          <div class="article"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><div><strong>FIDE Laws of Chess, Article 1.2</strong></div></div>
+        </div>
+        <section style="margin-top:1.5rem"><h2 style="font:600 1rem/1.5 var(--body)">Web sources</h2><div class="sources"><article class="source"><div class="source-body"><h3 style="font:600 1rem/1.5 var(--body)">Why White moves first</h3><a href="https://example.org/white-moves-first" data-preview="Placeholder link: real sources come from the app’s web search."><span>example.org/white-moves-first</span><svg class="icon" aria-hidden="true"><use href="#link"/></svg></a><p class="small muted">Published 14 May 2024</p></div></article><article class="source"><div class="source-body"><h3 style="font:600 1rem/1.5 var(--body)">A short history of chess rules</h3><a href="https://example.org/chess-history" data-preview="Placeholder link: real sources come from the app’s web search."><span>example.org/chess-history</span><svg class="icon" aria-hidden="true"><use href="#link"/></svg></a><p class="small muted">Published 12 March 2019</p></div><div class="warning"><svg class="icon" aria-hidden="true"><use href="#alert"/></svg><div><strong>Warning</strong>This source may be out of date. The rules may have changed.</div></div></article></div></section>
+      </article>
+    </div></main>
+    <section class="composer" aria-label="Message limit"><div class="column"><div class="composer-status"><svg class="icon" aria-hidden="true"><use href="#clock"/></svg><div><strong>You’ve reached your 20,000-word limit</strong><p>You can send messages again on 28 December at 3:40 pm. Your word count will then start again from zero.</p><p>You can still read all your chats.</p></div></div></div></section>
+  </div>
+</div>
+  <script src="board.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

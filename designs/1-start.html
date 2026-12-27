@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Start · Chessmate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
+  <link rel="stylesheet" href="chessmate.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="new" viewBox="0 0 24 24"><path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M18 3v6M15 6h6"/></symbol><symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol><symbol id="stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol><symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></symbol><symbol id="alert" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4M12 17v.1"/></symbol><symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.700 2.700L16 9.500"/></symbol><symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol><symbol id="link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol><symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.500 9.500h5v5h-5zM9 6V3M15 6V3M9 21v-3M15 21v-3M6 9H3M6 15H3M21 9h-3M21 15h-3"/></symbol><symbol id="mark" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#5928ce"/><g transform="translate(10 8)" fill="#fff"><path d="M34 74c0-14 14-20 16-32-5 5-10 8-16 9l-6 5c-4 1-8-3-8-7 5-10 9-16 14-22l1-11 9 6c18-1 32 12 32 32 0 8-1 14-2 20z"/><rect x="29" y="79" width="50" height="9" rx="3"/><circle cx="41" cy="34" r="3.500" fill="#5928ce"/></g></symbol></svg>
+<div class="app">
+  <aside class="sidebar" id="chats" aria-label="Chats">
+    <div class="sidebar-top"><div class="brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>Chessmate</div><button class="btn btn-icon narrow-only" type="button" data-close aria-label="Close chats"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+    <div class="new-chat"><button class="btn btn-secondary" type="button" disabled aria-describedby="new-reason">Start new chat</button><p id="new-reason" class="small muted">You’re already in a new chat</p></div>
+    
+    <section class="chat-group"><h2>Past chats</h2><p class="small muted" style="padding-inline:.75rem">Your past chats will appear here.</p></section>
+    
+  </aside>
+  <div class="main">
+    <header class="header start-header"><button class="btn btn-icon narrow-only" type="button" data-menu aria-label="Open chats" aria-expanded="false" aria-controls="chats"><svg class="icon" aria-hidden="true"><use href="#menu"/></svg></button><div class="brand" style="padding:0"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>Chessmate</div></header>
+    <main class="conversation" tabindex="-1"><div class="column start">
+      <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+      <h1>Clear rules. <br>Confident moves.</h1>
+      <p class="intro">Hi, I’m Chessmate, an AI chess coach. Ask me about any chess rule, or describe a position and I’ll help you find a good move. No question is too basic.</p>
+      <section class="examples"><h2>Try asking</h2><div class="actions">
+        <a class="btn btn-secondary" href="2-rules-answer.html">Ask how castling works</a>
+        <button class="btn btn-secondary" type="button" data-fill="When is a game a draw?">Ask when a game is a draw</button>
+        <a class="btn btn-secondary" href="3-position-check.html">Find my best move</a>
+      </div></section>
+      <section class="card privacy"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg><div><h2>Your chats stay in this browser</h2><p>Clearing your browser data deletes them. Chessmate doesn’t store your messages on its servers, but AI, search and hosting providers process them to answer you. If you use the microphone, your browser may send audio to its speech service.</p><a class="text-link" href="#privacy" data-preview="The full privacy notice still needs to be written.">Read the privacy notice</a></div></section>
+    </div></main>
+    <form class="composer" data-live><div class="column">
+      <label for="question">Your chess question</label>
+      <div class="field"><textarea id="question" rows="1" placeholder="Ask about a rule or a move" aria-describedby="usage">How does the knight move?</textarea><button class="btn btn-icon" type="button" data-mic data-preview="Design preview: the microphone is not connected." aria-label="Speak your question"><svg class="icon" aria-hidden="true"><use href="#mic"/></svg></button><button class="btn btn-primary" type="submit">Ask Chessmate</button></div>
+      <div class="alert" role="alert" hidden><svg class="icon" aria-hidden="true"><use href="#alert"/></svg><div><strong>Enter a chess question</strong>Try asking how a piece moves or when a game ends.</div></div>
+      <div class="composer-foot"><span id="usage">0 of 20,000 words used</span><span data-hint hidden>Type a question to send it</span></div>
+    </div></form>
+  </div>
+</div>
+  <script src="board.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

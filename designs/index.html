@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Chessmate designs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
+  <link rel="stylesheet" href="chessmate.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="new" viewBox="0 0 24 24"><path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M18 3v6M15 6h6"/></symbol><symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol><symbol id="stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol><symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></symbol><symbol id="alert" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4M12 17v.1"/></symbol><symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.700 2.700L16 9.500"/></symbol><symbol id="cross" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol><symbol id="link" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol><symbol id="chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.500 9.500h5v5h-5zM9 6V3M15 6V3M9 21v-3M15 21v-3M6 9H3M6 15H3M21 9h-3M21 15h-3"/></symbol><symbol id="mark" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#5928ce"/><g transform="translate(10 8)" fill="#fff"><path d="M34 74c0-14 14-20 16-32-5 5-10 8-16 9l-6 5c-4 1-8-3-8-7 5-10 9-16 14-22l1-11 9 6c18-1 32 12 32 32 0 8-1 14-2 20z"/><rect x="29" y="79" width="50" height="9" rx="3"/><circle cx="41" cy="34" r="3.500" fill="#5928ce"/></g></symbol></svg>
+<style>
+  body { height: 100vh; display: flex; flex-direction: column; background: var(--disabled-fill); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding: .75rem 1rem; background: #fff; border-bottom: 1px solid var(--border); }
+  .bar .brand { padding: 0; }
+  .bar select { min-height: 44px; padding: 0 .75rem; border: 1px solid var(--muted-text); border-radius: var(--radius); background: #fff; color: inherit; font: 600 .875rem var(--body); }
+  .sizes { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .sizes [aria-pressed=true] { background: var(--electric-lilac); border-color: var(--royal-violet); }
+  .noteline { padding: .625rem 1rem; font-size: .875rem; }
+  .stage { flex: 1; min-height: 0; overflow: hidden; padding: 0 1rem 1rem; }
+  .holder { margin: auto; overflow: hidden; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--board-dark); background: #fff; }
+  iframe { display: block; border: 0; transform-origin: 0 0; }
+</style>
+<header class="bar"><div class="brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>Chessmate</div>
+<label class="small">Screen <select id="screen"><option value="1-start.html" data-note="Below 900 px the sidebar becomes a drawer. On phones the example buttons stack at full width and the headline shrinks to 34 px (to confirm).">1. Start</option><option value="2-rules-answer.html" data-note="From 1200 px the board is beside the text. Below that it moves under the text, up to 480 px wide. Coordinates always stay.">2. Rules answer</option><option value="3-position-check.html" data-note="Below 1200 px the order is text, board, buttons, so people see the board before confirming. On phones the buttons stack, primary first.">3. Position check</option><option value="4-best-move.html" data-note="Below 1200 px the order is recommended move, reason, board, engine note.">4. Best move</option><option value="5-web-answer-and-pause.html" data-note="On phones the source cards stack and long links wrap. The warning stays with its source. Past chats open from the menu button.">5. Web answer and pause</option><option value="components.html" data-note="The page flows from two columns to one. All parts use the same styles as the five screens.">Components</option></select></label>
+<div class="sizes" role="group" aria-label="Screen size">
+<button class="btn btn-secondary" data-w="1440" data-h="1024" aria-pressed="true">Desktop 1440</button><button class="btn btn-secondary" data-w="1024" data-h="768" aria-pressed="false">Small desktop 1024</button><button class="btn btn-secondary" data-w="768" data-h="1024" aria-pressed="false">Tablet 768</button><button class="btn btn-secondary" data-w="375" data-h="812" aria-pressed="false">Phone 375</button></div>
+<a class="text-link" id="open" href="1-start.html" target="_blank" rel="noopener">Open full page</a></header>
+<p class="noteline"><strong>How it adapts:</strong> <span id="note"></span></p>
+<div class="stage"><div class="holder"><iframe id="frame" title="Screen preview"></iframe></div></div>
+<script>
+  const $ = (s) => document.querySelector(s), frame = $("#frame"), pick = $("#screen");
+  let size = $("[data-w]");
+  function fit() {
+    const w = +size.dataset.w, h = +size.dataset.h, stage = $(".stage");
+    const scale = Math.min(1, (stage.clientWidth - 32) / w, (stage.clientHeight - 16) / h);
+    frame.width = w; frame.height = h; frame.style.transform = `scale(${scale})`;
+    $(".holder").style.cssText = `width:${w * scale}px;height:${h * scale}px`;
+  }
+  function show() { frame.src = $("#open").href = pick.value; $("#note").textContent = pick.selectedOptions[0].dataset.note; }
+  pick.addEventListener("change", show);
+  document.querySelectorAll("[data-w]").forEach((b) => b.addEventListener("click", () => { size.setAttribute("aria-pressed", "false"); size = b; b.setAttribute("aria-pressed", "true"); fit(); }));
+  addEventListener("resize", fit); show(); fit();
+</script>
+
+</body>
+</html>
