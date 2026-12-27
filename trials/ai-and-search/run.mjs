@@ -10,7 +10,7 @@ const { checkBoardData } = await importAppCode("chess/checkBoardData.ts");
 
 const GEMINI_URL = process.env.GEMINI_URL ?? "https://generativelanguage.googleapis.com/v1beta";
 const TAVILY_URL = process.env.TAVILY_URL ?? "https://api.tavily.com/search";
-const PAUSE_MS = Number(process.env.TRIAL_PAUSE_MS ?? 7_000); // Stays under about 10 requests a minute.
+const PAUSE_MS = Number(process.env.TRIAL_PAUSE_MS ?? 13_000); // 3.8 Flash allows 5 requests a minute for free.
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const QUESTIONS = [
@@ -26,8 +26,8 @@ const INSTRUCTIONS = `You are Chessmate, a friendly AI chess coach for beginners
 Answer rules questions only from the rules below, and give the Article number.
 Never choose a best move yourself. If a position is incomplete, ask for what is missing.
 If it is complete, repeat it and ask the user to confirm it. Politely decline other topics.
-Add a "board" when it helps to explain a rule, and null otherwise. Its pieces stand where they are before
-the move. "moves" are arrows such as "e2e4". Castling needs two, the king's move and then the rook's.
+Always add a "board" when you explain how a piece moves or a special move, and null for other types.
+Its pieces stand where they are before the move. "moves" are arrows such as "e2e4". Castling needs two, the king's move and then the rook's.
 "attacks" are arrows for a threat, such as "f8f1". Set "isNotAllowed" only for one deliberately illegal move.
 "castlingRights" must include any castling shown. "enPassantSquare" is the square a pawn has just passed
 over, or null. "checkmateSquare" is the square of the checkmated king after the moves, or null.
@@ -51,11 +51,11 @@ const ANSWER_SCHEMA = z.toJSONSchema(
     board: boardDataSchema.nullable(),
   }),
   {
-    // Google's documentation does not list these as supported. checkBoardData still applies them to
-    // the board. Check "position" by eye.
+    // Google refused the format as too complex with the list limits, and does not document the text
+    // ones. checkBoardData still applies them all to the board. Check "position" by eye.
     override: ({ jsonSchema }) => {
-      delete jsonSchema.pattern;
-      delete jsonSchema.minLength;
+      for (const limit of ["pattern", "minLength", "minItems", "maxItems"])
+        delete jsonSchema[limit];
     },
   },
 );

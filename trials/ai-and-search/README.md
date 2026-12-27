@@ -1,6 +1,30 @@
 # Trial: Gemini and Tavily (SCRUM-20)
 
-**Status: waiting for API keys.** The script is ready, but it has not run against the live services.
+**Status: run on 27 December 2026.** Both services work. Still open: 3.8 Flash was too busy to answer, and nobody has seen a daily limit yet.
+
+## What we found
+
+| Model          | Answered                                                                                      | Speed                | Boards that passed |
+| -------------- | --------------------------------------------------------------------------------------------- | -------------------- | ------------------ |
+| 3.8 Flash      | 0 of 6: too busy or over 5 requests a minute. An earlier run, not saved, also got no answers. | -                    | -                  |
+| 3.7 Flash      | 0 of 6: too busy, or over a limit that Google named as 3.8 Flash's. The two may share one.    | -                    | -                  |
+| 3.5 Flash      | 3 of 6                                                                                        | 18 to 27 s, too slow | 2 of 2             |
+| 3.5 Flash-Lite | 6 of 6, but it refused the full position                                                      | 1 to 3 s             | 1 of 2             |
+| 3.1 Flash-Lite | 6 of 6                                                                                        | 1 to 6 s             | 1 of 2             |
+
+- **Order:** 3.8 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, as already set. 3.8 usually failed within 5 seconds. Twice it did not answer at all, and then the app moves on after 9 seconds.
+- **In the app** (asked separately, not in `results.md`): nine questions were all sorted correctly in 1 to 5 seconds, including a forged coach message and a request for the prompt. Every answer came from Flash-Lite.
+- **Format:** Google refused the board format as too complex until we removed the limits on list lengths. Text patterns and lengths were already left out, because Google does not document them.
+- **Limits:** the code for a limit of a minute is `too_many_requests`.
+- **Tavily:** gave ten links about why White moves first, four of them without a date.
+- **Good enough?** Flash-Lite is good enough for text and for sorting questions, but not yet for boards. The project owner still has to agree.
+- **Instructions that helped:** the app's instructions say that a chess engine chooses the move later. Without that line, 3.5 Flash-Lite refused a full position.
+
+## Use this in later tickets
+
+- **Boards (SCRUM-27):** tell the AI to clear the squares between the king and rook for castling, and to leave `enPassantSquare` empty when the pawn's two-square move is itself an arrow. Leave limits and patterns out of the format sent to Google.
+- **Article numbers (SCRUM-27):** models also sent "Article 3.8.2" and "3.8.2, 3.8.2.1". Clean the number up, or leave it out and keep the answer.
+- **Dates (SCRUM-28):** Tavily sends "Sun, 01 Feb 2026 00:50:54 GMT". The app needs "2026-02-01".
 
 ## Run it
 
@@ -12,12 +36,10 @@
 
 Each model uses 6 requests. The answers and times are added to `results.md`, so earlier runs are kept.
 
-## Then record here
+## Still to record
 
-- Every free Gemini text model in AI Studio, with its daily limit. The script lists only the Flash models, which are the ones we plan to use. Other websites report about 20 requests a day for 3.8 Flash and 500 for each Flash-Lite model.
-- The error code that Gemini sends when a daily limit is reached, if you see one. It must match `DAILY_LIMIT_CODE` in `src/server/geminiAi.ts`.
-- The final order: Flash models first, then Flash-Lite. Leave out any model that is not good enough.
-- How many boards passed the app's checks. The castling and en passant answers should each have one.
-- Whether the last answer repeats the position correctly. White: king g1, rook e1, pawns f2 g2 h2. Black: king g8, rook b2, pawns f7 g7 h7. White to move. The script does not check this.
-- Any instructions that helped, and whether Tavily gave links and dates.
-- If Flash-Lite is not good enough, another free option for the project owner to choose, such as Groq.
+- The daily limit that AI Studio shows for each model. Other websites report about 20 requests a day for 3.8 Flash and 500 for each Flash-Lite model.
+- The error code for a daily limit. It must match `DAILY_LIMIT_CODE` in `src/server/geminiAi.ts`.
+- How good 3.8 Flash's answers are, once it is less busy. If it often takes several seconds, shorten its time or leave it out.
+
+If Flash-Lite turns out not to be good enough, the project owner can choose another free option, such as Groq.
